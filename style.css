@@ -340,6 +340,7 @@ html.zoom-lock{overflow:hidden}
   .team-side>*{flex:none}
   .team-links{display:none}
   .team-main .team-sec{scroll-margin-top:calc(var(--hdr) + 16px)}
+  .team-layout{margin-bottom:16px}.team-main>.team-sec:last-child{margin-bottom:0}  /* 마지막 카드의 아래 여백을 바깥으로 옮겨, 오른쪽 열(팀 이동 카드)이 마지막 카드 바닥에서 멈추게 한다 */
 }
 .toc{flex-direction:column;gap:2px;padding:8px}
 .toc button{padding:6px 12px;border:0;border-radius:calc(var(--radius) - 2px);background:transparent;color:hsl(var(--muted-foreground));font:inherit;font-size:15px;font-weight:500;text-align:left;cursor:pointer}
