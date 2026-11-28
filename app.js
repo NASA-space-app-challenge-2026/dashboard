@@ -264,11 +264,13 @@ const teamPager = (ctx, i, cls) => {
     : `<span class="${dir} off" aria-disabled="true">${icon}<span>${label}</span></span>`;
   return `<div class="team-pager ${cls}" role="navigation" aria-label="${L.teamPager}">${step(ctx.teams[i - 1], PagerIcon.PREV, L.prevTeam, "prev")}<a class="list" href="${ctx.listHref(i)}" title="${L.teamList}" aria-label="${L.teamList} (${n(i + 1)} / ${n(ctx.teams.length)})">${PagerIcon.LIST}<span>${n(i + 1)} / ${n(ctx.teams.length)}</span></a>${step(ctx.teams[i + 1], PagerIcon.NEXT, L.nextTeam, "next")}</div>`;
 };
+let pagerCtx = null;  // 지금 그린 팀 페이지의 목록 (숫자 키로 n번째 팀에 갈 때 쓴다). .team-pager 가 화면에 있을 때만 유효하다.
 function renderTeam(slug, scope, parentSlug) {
   mounted = null;
   const t = TEAM_BY_SLUG.get(slug);
   const ctx = scope ? teamScope(scope, parentSlug) : null;
   const at = ctx ? ctx.teams.indexOf(t) : -1;
+  pagerCtx = ctx;
   if (!t || (scope && at < 0)) { setView(Nav.CHALLENGES, L.team); app.innerHTML = `<a class="back" href="/${CHALLENGES_PATH}">${L.back}</a><div class="empty">${L.teamNotFound}</div>`; return; }
   const challenge = CH_BY_TITLE.get(t.challenge);
   setView(scope === TeamScope.REGION ? Nav.REGIONS : Nav.CHALLENGES, t.name);
@@ -665,11 +667,23 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") document.querySelectorAll(".zoomable.zoomed").forEach(c => setZoom(c, false));
 });
 // 팀 페이지에서 ← → 키로 이전/다음 팀으로 간다 (입력 중이거나 카드를 확대했거나 조합키를 누르면 무시)
+// 숫자 키는 n번째 팀으로 간다. 여러 자리를 칠 수 있게 마지막 숫자 뒤 PAGER_DIGIT_WAIT_MS 동안 다음 숫자가 없으면 그때 이동한다 (범위를 넘으면 처음/끝 팀).
 const PAGER_KEYS = Object.freeze({ ArrowLeft: "prev", ArrowRight: "next" });
+const PAGER_DIGIT_WAIT_MS = 300;
+let pagerDigits = "", pagerDigitTimer = 0;
+const clearPagerDigits = () => { clearTimeout(pagerDigitTimer); pagerDigits = ""; };
+const goPagerDigits = () => {
+  const ctx = app.querySelector(".team-pager") && pagerCtx, i = clamp(parseInt(pagerDigits, 10), 1, ctx?.teams.length ?? 1) - 1;
+  clearPagerDigits();
+  const href = ctx && teamHref(ctx.teams[i], ctx.scope);
+  if (href && href !== location.pathname) go(href);
+};
 document.addEventListener("keydown", e => {
-  const dir = PAGER_KEYS[e.key];
-  if (!dir || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
-  if (e.target.closest?.("input, textarea, select, [contenteditable]") || document.querySelector(".zoomable.zoomed")) return;
+  const dir = PAGER_KEYS[e.key], digit = /^[0-9]$/.test(e.key);
+  if ((!dir && !digit) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+  if (e.target.closest?.("input, textarea, select, [contenteditable]") || document.querySelector(".zoomable.zoomed") || !app.querySelector(".team-pager")) return;
+  if (digit) { e.preventDefault(); clearTimeout(pagerDigitTimer); pagerDigits += e.key; pagerDigitTimer = setTimeout(goPagerDigits, PAGER_DIGIT_WAIT_MS); return; }
+  clearPagerDigits();
   const a = app.querySelector(`.team-pager a.${dir}`);
   if (a) { e.preventDefault(); go(a.getAttribute("href")); }
 });
