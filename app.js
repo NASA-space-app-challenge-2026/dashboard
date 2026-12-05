@@ -11,6 +11,8 @@ const LICENSES = [
 ];
 const Nav = Object.freeze({ AWARDS: "awards", CHALLENGES: "challenges", STATS: "stats", REGIONS: "regions", ABOUT: "about", LICENSE: "license" });
 const Lang = Object.freeze({ KO: "ko", EN: "en" });
+// 통계 탭 Global Nominees 분포 표의 묶음 기준. 값은 팀 필드 이름이자 탭 라벨 키(L.challenge, L.country, L.region)다.
+const NomBy = Object.freeze({ CHALLENGE: "challenge", COUNTRY: "country", REGION: "region" });
 const LANG_KEY = "lang";
 const STRINGS = {
   [Lang.KO]: {
@@ -45,6 +47,9 @@ const STRINGS = {
     regionBack: "← 지역 목록", regionNotFound: "존재하지 않는 지역입니다.", regionsLead: (regions, countries) => `제출 팀 기준으로 ${regions}개 지역, ${countries}개 국가가 참가했습니다`, challengesLead: (challenges, teams) => `전체 ${challenges}개 챌린지에 ${teams}팀이 제출했습니다`,
     regionChallengesTitle: "챌린지별 제출 팀", expandAll: "모두 펼치기", collapseAll: "모두 접기", noRegionTeams: "이 지역에서 제출한 팀이 없습니다.",
     tierNominee: "Global Nominee", nomineesTitle: "Global Nominees", nomineesLead: teams => `각 지역·유니버설 행사 심사위원이 글로벌 심사에 올린 ${teams}팀입니다`, officialAward: "공식 Global Nominees 페이지 ↗", clearChallenge: "챌린지 필터 해제", clickChallengeHint: "눌러서 이 챌린지만 보기", nomineesSearchPh: "팀, 챌린지, 지역, 국가 검색",
+    nomStatTitle: "Global Nominees 분포", nomStatSub: count => `${count}개 · 열 제목을 누르면 정렬`, nomCol: "Nominees", nomRateCol: "Nominee 비율",
+    nomStatSearchPh: { [NomBy.CHALLENGE]: "챌린지 검색", [NomBy.COUNTRY]: "국가 검색", [NomBy.REGION]: "지역 또는 국가 검색" },
+    nomShare: pct => `제출 팀의 ${pct}%`, cardNomRegions: "Nominee 배출 지역", cardNomCountries: "Nominee 배출 국가", nomOf: total => `전체 ${total}곳 중`,
     scheduleTitle: "향후 일정", scheduleFinalists: "Global Finalists · Honorable Mentions 발표", scheduleWinners: "Global Winners 발표",
     loadErr: "data/teams.js 를 불러오지 못했습니다. src/build.py 를 실행하세요."
   },
@@ -80,6 +85,9 @@ const STRINGS = {
     regionBack: "← Regions", regionNotFound: "Region not found.", regionsLead: (regions, countries) => `By submitted teams, ${regions} regions in ${countries} countries took part`, challengesLead: (challenges, teams) => `${challenges} challenges, ${teams} submitted teams`,
     regionChallengesTitle: "Submitted Teams by Challenge", expandAll: "Expand all", collapseAll: "Collapse all", noRegionTeams: "No teams from this region have submitted.",
     tierNominee: "Global Nominee", nomineesTitle: "Global Nominees", nomineesLead: teams => `${teams} teams advanced to Global Judging by Local and Universal Event judges`, officialAward: "Official Global Nominees page ↗", clearChallenge: "Clear challenge filter", clickChallengeHint: "Click to show this challenge only", nomineesSearchPh: "Search team, challenge, region or country",
+    nomStatTitle: "Global Nominees breakdown", nomStatSub: count => `${count} rows · click a column header to sort`, nomCol: "Nominees", nomRateCol: "Nominee rate",
+    nomStatSearchPh: { [NomBy.CHALLENGE]: "Search challenge", [NomBy.COUNTRY]: "Search country", [NomBy.REGION]: "Search region or country" },
+    nomShare: pct => `${pct}% of submitted teams`, cardNomRegions: "Regions with nominees", cardNomCountries: "Countries with nominees", nomOf: total => `of ${total}`,
     scheduleTitle: "Upcoming", scheduleFinalists: "Global Finalists and Honorable Mentions announced", scheduleWinners: "Global Winners announced",
     loadErr: "Failed to load data/teams.js. Run src/build.py."
   }
@@ -469,12 +477,84 @@ function renderStats() {
   const bars = (rows, fmt) => { const max = Math.max(...rows.map(r => r[1]));
     return rows.map(([l, v]) => `<div class="bar"><span class="l" title="${esc(l)}">${esc(l)}</span><span class="t"><i style="width:${v / max * 100}%"></i></span><span class="v">${fmt(v)}</span></div>`).join(""); };
   const dist = count(T, t => t.members ?? 0);
+  const nomCards = [
+    [n(NOMINEES.length), L.nomineesTitle, L.nomShare((NOMINEES.length / T.length * 100).toFixed(1))],
+    [n(new Set(NOMINEES.map(t => t.region)).size), L.cardNomRegions, L.nomOf(n(SUBMITTED_REGIONS))],
+    [n(countryCount(NOMINEES)), L.cardNomCountries, L.nomOf(n(SUBMITTED_COUNTRIES))]
+  ].map(([v, l, s]) => `<div class="card stat"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join("");
   app.innerHTML = `<h1 class="solo">${L.stats}</h1>
     <div class="grid grid3">${cards}</div>
     <div class="two">
       <div class="card"><div class="card-h"><h2>${L.distTitle}</h2><p>${L.distSub}</p></div><div class="card-c">${bars([...dist].sort((a, b) => a[0] - b[0]).map(([k, v]) => [L.unitPeople(k), v]), v => L.unitTeams(n(v)))}</div></div>
       <div class="card"><div class="card-h"><h2>${L.challengesTitle}</h2><p>${L.byChallengeSub}</p></div><div class="card-c">${bars([...byChallenge].sort((a, b) => b[1] - a[1]).map(([t, v]) => [CH_BY_TITLE.has(t) ? mText(CH_BY_TITLE.get(t), "title") : t, v]), v => L.unitTeams(n(v)))}</div></div>
-    </div>`;
+    </div>
+    <h2 class="sec">${L.nomineesTitle}</h2>
+    <div class="grid grid3">${nomCards}</div>
+    ${nomStatCard()}`;
+  bindNomStat();
+}
+
+// Global Nominees 분포 표: 챌린지·국가·지역 탭마다 제출 팀 수, nominee 수, 비율을 보여 준다 (탭·정렬·검색·페이지는 다시 들어와도 유지)
+const nomStat = { by: NomBy.CHALLENGE, sortKey: "nominees", sortDir: -1, page: 1, q: "" };
+const NOM_GROUPS = Object.fromEntries(Object.values(NomBy).map(by => {
+  const m = new Map();
+  T.forEach(t => {
+    const g = m.get(t[by]) || m.set(t[by], { key: t[by], country: t.country, submitted: 0, nominees: 0 }).get(t[by]);
+    g.submitted++; if (t.nominee) g.nominees++;
+  });
+  return [by, [...m.values()].map(g => ({ ...g, rate: g.nominees / g.submitted }))];
+}));
+const nomGroupName = (by, key) => by === NomBy.CHALLENGE && CH_BY_TITLE.has(key) ? mText(CH_BY_TITLE.get(key), "title") : key;
+const nomGroupHref = (by, key) => by === NomBy.CHALLENGE ? (CH_BY_TITLE.has(key) ? challengeHref(CH_BY_TITLE.get(key).slug) : "")
+  : by === NomBy.REGION ? `/regions/${encodeURIComponent(regionSlug(key))}` : "";  // 국가 페이지는 없다
+const nomStatCols = by => [["name", by, ""], ...(by === NomBy.REGION ? [["country", "country", ""]] : []), ["submitted", "teamsSub", "r"], ["nominees", "nomCol", "r"], ["rate", "nomRateCol", "r"]];
+const nomStatCard = () => `<div class="card"><div class="card-h list-head"><div class="h-line"><h2>${L.nomStatTitle}</h2><p id="nsub"></p></div>
+      <div class="seg" role="tablist">${Object.values(NomBy).map(by => `<button role="tab" data-by="${by}">${L[by]}</button>`).join("")}</div></div>
+      <div class="card-c" style="padding-top:0">
+      <div id="nomstat"><div class="pager"><div class="tsearch"><input id="nsq" type="search" value="${esc(nomStat.q)}"></div><span class="pbtns"></span></div><div id="ntable"></div></div></div></div>`;
+function bindNomStat() {
+  const card = $("nomstat").closest(".card");
+  $("nsq").addEventListener("input", e => { nomStat.q = e.target.value.trim().toLowerCase(); nomStat.page = 1; drawNomStat(); scrollToTop(card); });
+  card.addEventListener("click", e => {
+    const tab = e.target.closest("button[data-by]"), b = e.target.closest("button[data-p]"), th = e.target.closest("th[data-k]");
+    if (tab) {
+      const by = tab.dataset.by;
+      if (by === nomStat.by) return;
+      const sortKey = nomStatCols(by).some(([k]) => k === nomStat.sortKey) ? nomStat.sortKey : "nominees";  // 지역 탭에만 있는 국가 열로 정렬 중이었으면 nominee 순으로 돌린다
+      Object.assign(nomStat, { by, sortKey, sortDir: sortKey === nomStat.sortKey ? nomStat.sortDir : -1, page: 1, q: "" });
+      $("nsq").value = "";
+      drawNomStat();
+    }
+    else if (b && !b.disabled) { nomStat.page = +b.dataset.p; drawNomStat(); scrollToTop(card); }
+    else if (th) {
+      const k = th.dataset.k;
+      nomStat.sortDir = nomStat.sortKey === k ? -nomStat.sortDir : (k === "name" || k === "country" ? 1 : -1);
+      nomStat.sortKey = k; nomStat.page = 1; drawNomStat();
+    }
+  });
+  drawNomStat();
+}
+function drawNomStat() {
+  const { by, sortKey, sortDir, q } = nomStat;
+  const cols = nomStatCols(by), isRegion = by === NomBy.REGION;
+  const all = NOM_GROUPS[by].map(g => ({ ...g, name: nomGroupName(by, g.key) }));
+  const max = Math.max(...all.map(g => g.nominees));
+  const rows = all.filter(g => !q || [g.name, g.key, isRegion ? g.country : ""].some(s => s.toLowerCase().includes(q)))
+    .sort((a, b) => (typeof a[sortKey] === "string" ? a[sortKey].localeCompare(b[sortKey]) : a[sortKey] - b[sortKey]) * sortDir || b.nominees - a.nominees || a.name.localeCompare(b.name));
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const page = nomStat.page = clamp(nomStat.page, 1, pages);
+  const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const card = $("nomstat").closest(".card");
+  card.querySelectorAll("button[data-by]").forEach(t => t.setAttribute("aria-selected", t.dataset.by === by));
+  $("nsub").textContent = `(${L.nomStatSub(n(rows.length))})`;
+  $("nsq").placeholder = L.nomStatSearchPh[by];
+  $("nomstat").querySelector(".pbtns").innerHTML = pagerButtons(page, pages);
+  $("ntable").innerHTML = `<div class="tscroll"><table style="min-width:640px;table-layout:fixed">
+    <colgroup><col style="width:7%"><col>${isRegion ? `<col style="width:18%">` : ""}<col style="width:12%"><col style="width:24%"><col style="width:14%"></colgroup>
+    <thead><tr><th class="num">${L.no}</th>${cols.map(([k, l, c]) => `<th class="${c}" data-k="${k}" style="cursor:pointer">${L[l]}${sortKey === k ? (sortDir < 0 ? " ↓" : " ↑") : ""}</th>`).join("")}</tr></thead>
+    <tbody>${pageRows.map((g, i) => { const href = nomGroupHref(by, g.key);
+      return `<tr${href ? ` class="go" data-href="${href}"` : ""}><td class="num">${(page - 1) * PAGE_SIZE + i + 1}</td><td title="${esc(g.name)}">${href ? `<a class="name" href="${href}">${esc(g.name)}</a>` : esc(g.name)}</td>${isRegion ? `<td>${esc(g.country)}</td>` : ""}<td class="r">${n(g.submitted)}</td>
+        <td class="r"><span class="nbar"><span class="t"><i style="width:${g.nominees / max * 100}%"></i></span>${n(g.nominees)}</span></td><td class="r">${(g.rate * 100).toFixed(1)}%</td></tr>`; }).join("")}${blankRows(pageRows.length, cols.length + 1)}</tbody></table></div>`;
 }
 
 // 지역 표 카드: 통계 탭과 지역 탭이 함께 쓴다
