@@ -16,7 +16,7 @@ const NomBy = Object.freeze({ CHALLENGE: "challenge", COUNTRY: "country", REGION
 const LANG_KEY = "lang";
 const STRINGS = {
   [Lang.KO]: {
-    langToggle: "EN", langShort: "EN", searchLabel: "검색", gsPh: "챌린지, 팀, 지역, 국가 이름으로 검색", searchChallenges: "챌린지", searchRegions: "지역", searchTeams: "팀", searchEmpty: "검색 결과가 없습니다.", footer: "NASA 또는 NASA Space Apps Challenge 주최 측과 무관한 비공식 통계 페이지입니다.", navAwards: "어워드", navChallenges: "챌린지", navStats: "통계", navRegions: "지역", navBookmarks: "북마크", navAbout: "소개",
+    langToggle: "EN", langShort: "EN", searchLabel: "검색", gsPh: "챌린지, 팀, 지역, 국가 이름으로 검색", searchChallenges: "챌린지", searchRegions: "지역", searchTeams: "팀", searchEmpty: "검색 결과가 없습니다.", footer: "NASA 또는 NASA Space Apps Challenge 주최 측과 무관한 비공식 통계 페이지입니다.", navAwards: "어워드", navChallenges: "챌린지", navStats: "통계", navRegions: "지역", navBookmarks: "북마크", navAbout: "소개", menu: "메뉴",
     aboutTitle: "NASA Space Apps Challenge 소개",
     aboutBody: [
       "NASA Space Apps Challenge는 NASA가 매년 개최하는 세계 최대 규모의 국제 해커톤입니다. 누구나 팀을 이뤄 참가할 수 있으며, NASA가 공개한 우주·지구 관측 데이터를 활용해 실제 문제를 해결하는 프로젝트를 만듭니다.",
@@ -55,7 +55,7 @@ const STRINGS = {
     loadErr: "data/teams.js 를 불러오지 못했습니다. src/build.py 를 실행하세요."
   },
   [Lang.EN]: {
-    langToggle: "한국어", langShort: "KO", searchLabel: "Search", gsPh: "Search by challenge, team, region or country", searchChallenges: "Challenges", searchRegions: "Regions", searchTeams: "Teams", searchEmpty: "No results.", footer: "Unofficial statistics page. Not affiliated with NASA or the NASA Space Apps Challenge organizers.", navAwards: "Awards", navChallenges: "Challenges", navStats: "Stats", navRegions: "Regions", navBookmarks: "Bookmarks", navAbout: "About",
+    langToggle: "한국어", langShort: "KO", searchLabel: "Search", gsPh: "Search by challenge, team, region or country", searchChallenges: "Challenges", searchRegions: "Regions", searchTeams: "Teams", searchEmpty: "No results.", footer: "Unofficial statistics page. Not affiliated with NASA or the NASA Space Apps Challenge organizers.", navAwards: "Awards", navChallenges: "Challenges", navStats: "Stats", navRegions: "Regions", navBookmarks: "Bookmarks", navAbout: "About", menu: "Menu",
     aboutTitle: "About NASA Space Apps Challenge",
     aboutBody: [
       "The NASA Space Apps Challenge is the largest annual international hackathon, hosted by NASA. Anyone can join a team and build projects that tackle real-world problems using the space and Earth observation data NASA makes openly available.",
@@ -167,6 +167,8 @@ const setView = (nav, title) => {
   document.querySelectorAll("nav a").forEach(a => { a.textContent = L[a.dataset.label]; });
   document.querySelectorAll("nav a").forEach(a => a.classList.toggle("active", a.dataset.nav === nav));
   $("bm-open").title = $("bm-open").ariaLabel = L.bookmark;
+  document.querySelectorAll("#side [data-proxy]").forEach(b => { b.firstElementChild.textContent = L[b.dataset.label]; });
+  $("menu-open").ariaLabel = $("side-close").ariaLabel = L.menu;
 };
 const PAGER_SLOTS = 7;  // 페이지 번호 칸 수 (생략 표시 포함) — 항상 이 개수로 고정
 const pageNums = (page, pages) => {
@@ -840,6 +842,20 @@ $("bm-open").addEventListener("click", () => bmToggle(true));
 $("bm-list").addEventListener("click", e => { if (e.target.closest("a")) bmToggle(false); });
 $("bm").addEventListener("mousedown", e => { if (e.target === $("bm")) bmToggle(false); });
 addEventListener("keydown", e => { if (e.key === "Escape" && $("bm").classList.contains("open")) bmToggle(false); });
+// 모바일: 햄버거 버튼으로 우측 사이드 메뉴를 열고, 헤더에서 숨긴 메뉴·버튼을 여기서 쓴다
+const sideToggle = open => {
+  $("side").classList.toggle("open", open);
+  document.documentElement.classList.toggle("side-open", open);  // 메뉴가 열려 있는 동안 뒤 페이지 스크롤 잠금
+};
+$("menu-open").addEventListener("click", () => sideToggle(true));
+$("side-close").addEventListener("click", () => sideToggle(false));
+$("side").querySelector(".scrim").addEventListener("click", () => sideToggle(false));
+$("side").addEventListener("click", e => {
+  if (e.target.closest("nav a")) return sideToggle(false);
+  const proxy = e.target.closest("[data-proxy]");
+  if (proxy) { if (proxy.dataset.proxy !== "lang") sideToggle(false); $(proxy.dataset.proxy).click(); }
+});
+addEventListener("keydown", e => { if (e.key === "Escape") sideToggle(false); });
 const paintBookmark = (b, on) => { b.setAttribute("aria-pressed", on); b.title = on ? L.bookmarkRemove : L.bookmarkAdd; };
 const bookmarkButton = slug => {
   const on = bookmarks.includes(slug);
