@@ -1,4 +1,4 @@
-// History API 라우팅 SPA: /awards (기본, / 로 들어오면 이 주소로 옮긴다), /challenges, /stats, /challenges/<slug>/<page>, /challenges/<slug>/teams/<팀>, /regions, /regions/<소문자-하이픈 이름>, /regions/<이름>/teams/<팀>, /teams/<팀> (예전 주소), /about
+// History API 라우팅 SPA: /awards (기본, / 로 들어오면 이 주소로 옮긴다), /bookmarks, /bookmarks/teams/<팀>, /challenges, /stats, /challenges/<slug>/<page>, /challenges/<slug>/teams/<팀>, /regions, /regions/<소문자-하이픈 이름>, /regions/<이름>/teams/<팀>, /teams/<팀> (예전 주소), /about
 const BASE = "https://www.spaceappschallenge.org";
 const PAGE_SIZE = 20;
 const REPO_URL = "https://github.com/NASA-space-app-challenge-2026/dashboard";
@@ -9,14 +9,14 @@ const LICENSES = [
   { name: "Hijiki (Tororo & Hijiki)", by: "Live2D Inc.", url: "https://www.live2d.com/en/learn/sample/", license: "Live2D Free Material License, Cubism Sample Data Terms", licenseUrl: "https://www.live2d.com/eula/live2d-sample-model-terms_en.html" },
   { name: "Cat Meow Sound", by: "Josh W. Comeau", url: "https://github.com/joshwcomeau/use-sound", license: "MIT", licenseUrl: "https://opensource.org/license/mit" },
 ];
-const Nav = Object.freeze({ AWARDS: "awards", CHALLENGES: "challenges", STATS: "stats", REGIONS: "regions", ABOUT: "about", LICENSE: "license" });
+const Nav = Object.freeze({ AWARDS: "awards", CHALLENGES: "challenges", STATS: "stats", REGIONS: "regions", BOOKMARKS: "bookmarks", ABOUT: "about", LICENSE: "license" });
 const Lang = Object.freeze({ KO: "ko", EN: "en" });
 // 통계 탭 Global Nominees 분포 표의 묶음 기준. 값은 팀 필드 이름이자 탭 라벨 키(L.challenge, L.country, L.region)다.
 const NomBy = Object.freeze({ CHALLENGE: "challenge", COUNTRY: "country", REGION: "region" });
 const LANG_KEY = "lang";
 const STRINGS = {
   [Lang.KO]: {
-    langToggle: "EN", langShort: "EN", searchLabel: "검색", gsPh: "챌린지, 팀, 지역, 국가 이름으로 검색", searchChallenges: "챌린지", searchRegions: "지역", searchTeams: "팀", searchEmpty: "검색 결과가 없습니다.", footer: "NASA 또는 NASA Space Apps Challenge 주최 측과 무관한 비공식 통계 페이지입니다.", navAwards: "어워드", navChallenges: "챌린지", navStats: "통계", navRegions: "지역", navAbout: "소개",
+    langToggle: "EN", langShort: "EN", searchLabel: "검색", gsPh: "챌린지, 팀, 지역, 국가 이름으로 검색", searchChallenges: "챌린지", searchRegions: "지역", searchTeams: "팀", searchEmpty: "검색 결과가 없습니다.", footer: "NASA 또는 NASA Space Apps Challenge 주최 측과 무관한 비공식 통계 페이지입니다.", navAwards: "어워드", navChallenges: "챌린지", navStats: "통계", navRegions: "지역", navBookmarks: "북마크", navAbout: "소개",
     aboutTitle: "NASA Space Apps Challenge 소개",
     aboutBody: [
       "NASA Space Apps Challenge는 NASA가 매년 개최하는 세계 최대 규모의 국제 해커톤입니다. 누구나 팀을 이뤄 참가할 수 있으며, NASA가 공개한 우주·지구 관측 데이터를 활용해 실제 문제를 해결하는 프로젝트를 만듭니다.",
@@ -50,11 +50,12 @@ const STRINGS = {
     nomStatTitle: "Global Nominees 분포", nomStatSub: count => `${count}개 · 열 제목을 누르면 정렬`, nomCol: "Nominees", nomRateCol: "Nominee 비율",
     nomStatSearchPh: { [NomBy.CHALLENGE]: "챌린지 검색", [NomBy.COUNTRY]: "국가 검색", [NomBy.REGION]: "지역 또는 국가 검색" },
     nomShare: pct => `제출 팀의 ${pct}%`, cardNomRegions: "Nominee 배출 지역", cardNomCountries: "Nominee 배출 국가", nomOf: total => `전체 ${total}곳 중`,
+    bookmark: "북마크", bookmarkAdd: "북마크에 추가", bookmarkRemove: "북마크에서 빼기", bookmarkAdded: "북마크 추가", bookmarkRemoved: "북마크 해제", bookmarksLead: teams => `이 브라우저에 북마크한 ${teams}팀입니다`, noBookmarks: "북마크한 팀이 없습니다. 팀 상세 페이지에서 팀을 북마크할 수 있습니다.",
     scheduleTitle: "향후 일정", scheduleFinalists: "Global Finalists · Honorable Mentions 발표", scheduleWinners: "Global Winners 발표",
     loadErr: "data/teams.js 를 불러오지 못했습니다. src/build.py 를 실행하세요."
   },
   [Lang.EN]: {
-    langToggle: "한국어", langShort: "KO", searchLabel: "Search", gsPh: "Search by challenge, team, region or country", searchChallenges: "Challenges", searchRegions: "Regions", searchTeams: "Teams", searchEmpty: "No results.", footer: "Unofficial statistics page. Not affiliated with NASA or the NASA Space Apps Challenge organizers.", navAwards: "Awards", navChallenges: "Challenges", navStats: "Stats", navRegions: "Regions", navAbout: "About",
+    langToggle: "한국어", langShort: "KO", searchLabel: "Search", gsPh: "Search by challenge, team, region or country", searchChallenges: "Challenges", searchRegions: "Regions", searchTeams: "Teams", searchEmpty: "No results.", footer: "Unofficial statistics page. Not affiliated with NASA or the NASA Space Apps Challenge organizers.", navAwards: "Awards", navChallenges: "Challenges", navStats: "Stats", navRegions: "Regions", navBookmarks: "Bookmarks", navAbout: "About",
     aboutTitle: "About NASA Space Apps Challenge",
     aboutBody: [
       "The NASA Space Apps Challenge is the largest annual international hackathon, hosted by NASA. Anyone can join a team and build projects that tackle real-world problems using the space and Earth observation data NASA makes openly available.",
@@ -88,6 +89,7 @@ const STRINGS = {
     nomStatTitle: "Global Nominees breakdown", nomStatSub: count => `${count} rows · click a column header to sort`, nomCol: "Nominees", nomRateCol: "Nominee rate",
     nomStatSearchPh: { [NomBy.CHALLENGE]: "Search challenge", [NomBy.COUNTRY]: "Search country", [NomBy.REGION]: "Search region or country" },
     nomShare: pct => `${pct}% of submitted teams`, cardNomRegions: "Regions with nominees", cardNomCountries: "Countries with nominees", nomOf: total => `of ${total}`,
+    bookmark: "Bookmark", bookmarkAdd: "Add to bookmarks", bookmarkRemove: "Remove from bookmarks", bookmarkAdded: "Bookmark added", bookmarkRemoved: "Bookmark removed", bookmarksLead: teams => `${teams} teams bookmarked in this browser`, noBookmarks: "No bookmarked teams yet. You can bookmark a team from its detail page.",
     scheduleTitle: "Upcoming", scheduleFinalists: "Global Finalists and Honorable Mentions announced", scheduleWinners: "Global Winners announced",
     loadErr: "Failed to load data/teams.js. Run src/build.py."
   }
@@ -105,13 +107,14 @@ const CHALLENGES_PATH = "challenges";  // 챌린지 페이지 경로 (공식 사
 const challengeHref = (slug, page) => `/${CHALLENGES_PATH}/${encodeURIComponent(slug)}${page ? `/${page}` : ""}`;
 const TEAMS_PATH = "teams";
 const AWARDS_PATH = "awards";
+const BOOKMARKS_PATH = "bookmarks";
 const NOMINEES_URL = `${BASE}/2026/awards/global-nominees/`;
-// 팀 페이지는 들어온 목록을 상위 경로로 구분한다 (/challenges/<챌린지>/teams/<팀>, /regions/<지역>/teams/<팀>, /awards/teams/<팀>). 이전/다음 팀과 목록 버튼이 이 목록을 따른다.
-const TeamScope = Object.freeze({ CHALLENGE: CHALLENGES_PATH, REGION: "regions", AWARDS: AWARDS_PATH });
+// 팀 페이지는 들어온 목록을 상위 경로로 구분한다 (/challenges/<챌린지>/teams/<팀>, /regions/<지역>/teams/<팀>, /awards/teams/<팀>, /bookmarks/teams/<팀>). 이전/다음 팀과 목록 버튼이 이 목록을 따른다.
+const TeamScope = Object.freeze({ CHALLENGE: CHALLENGES_PATH, REGION: "regions", AWARDS: AWARDS_PATH, BOOKMARKS: BOOKMARKS_PATH });
 // 상위 목록을 정하지 못하면(챌린지 정보가 없는 팀) 예전 주소 /teams/<팀> 으로 둔다. search 는 목록을 좁히는 쿼리(nomSearch)다.
 const teamHref = (t, scope = TeamScope.CHALLENGE, search = "") => {
   const team = encodeURIComponent(teamSlug(t));
-  if (scope === TeamScope.AWARDS) return `/${AWARDS_PATH}/${TEAMS_PATH}/${team}${search}`;  // 어워드 탭은 상위 조각 없이 쿼리(a=)로 단계 목록을 고른다
+  if (scope === TeamScope.AWARDS || scope === TeamScope.BOOKMARKS) return `/${scope}/${TEAMS_PATH}/${team}${search}`;  // 어워드·북마크 탭은 상위 조각이 없다 (어워드는 쿼리(a=)로 단계 목록을 고른다)
   const parent = scope === TeamScope.REGION ? regionSlug(t.region) : CH_BY_TITLE.get(t.challenge)?.slug;
   return (parent ? `/${scope}/${encodeURIComponent(parent)}/${TEAMS_PATH}/${team}` : `/${TEAMS_PATH}/${team}`) + search;
 };
@@ -163,6 +166,7 @@ const setView = (nav, title) => {
   $("footer").innerHTML = `${L.footer}<div class="lic"><a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a> · <a href="/license">License</a></div>`;
   document.querySelectorAll("nav a").forEach(a => { a.textContent = L[a.dataset.label]; });
   document.querySelectorAll("nav a").forEach(a => a.classList.toggle("active", a.dataset.nav === nav));
+  $("bm-open").title = $("bm-open").ariaLabel = L.bookmark;
 };
 const PAGER_SLOTS = 7;  // 페이지 번호 칸 수 (생략 표시 포함) — 항상 이 개수로 고정
 const pageNums = (page, pages) => {
@@ -292,6 +296,7 @@ function teamScope(scope, parentSlug, params) {
   };
   // 수상팀 전체: 윗 단계(finalist, winner)는 nominee 중에서 나오므로 nominee 목록이 곧 수상팀 전체다
   if (scope === TeamScope.AWARDS) return { ...nominees(NomineeScope.ALL, NOMINEES), listHref: () => `/${AWARDS_PATH}` };
+  if (scope === TeamScope.BOOKMARKS) return { scope, teams: bookmarkedTeams(), search: "", listHref: () => `/${BOOKMARKS_PATH}` };
   if (scope === TeamScope.CHALLENGE) {
     const c = D.challenges.find(c => c.slug === parentSlug);
     return c && (fromNominees ? { ...nominees(NomineeScope.CHALLENGE, challengeNominees(c.title)), listHref: () => challengeHref(c.slug) }
@@ -301,13 +306,24 @@ function teamScope(scope, parentSlug, params) {
   const listHref = () => `/regions/${encodeURIComponent(r.slug)}`;
   return r && (fromNominees ? { ...nominees(NomineeScope.REGION, regionNominees(r.name)), listHref } : { scope, teams: regionGroups(r.name).flatMap(([, ts]) => ts), search: "", listHref });
 }
-// 이전 팀 · 목록 · 다음 팀. 넓은 화면은 오른쪽 열의 맨 아래 카드(side), 좁은 화면은 화면 아래 가운데에 떠 있는 막대(dock)로 보여 준다.
+// 이전 팀 · 북마크 · 목록 · 다음 팀. 넓은 화면은 오른쪽 열의 맨 아래 카드(side), 좁은 화면은 화면 아래 가운데에 떠 있는 막대(dock)로 보여 준다.
 const teamPager = (ctx, i, cls) => {
   const step = (t, icon, label, dir) => t
     ? `<a class="${dir}" href="${esc(teamHref(t, ctx.scope, ctx.search))}" title="${esc(t.name)}">${icon}<span>${label}</span></a>`
     : `<span class="${dir} off" aria-disabled="true">${icon}<span>${label}</span></span>`;
-  return `<div class="team-pager ${cls}" role="navigation" aria-label="${L.teamPager}">${step(ctx.teams[i - 1], PagerIcon.PREV, L.prevTeam, "prev")}<a class="list" href="${ctx.listHref(i)}" title="${L.teamList}" aria-label="${L.teamList} (${n(i + 1)} / ${n(ctx.teams.length)})">${PagerIcon.LIST}<span>${n(i + 1)} / ${n(ctx.teams.length)}</span></a>${step(ctx.teams[i + 1], PagerIcon.NEXT, L.nextTeam, "next")}</div>`;
+  return `<div class="team-pager ${cls}" role="navigation" aria-label="${L.teamPager}">${step(ctx.teams[i - 1], PagerIcon.PREV, L.prevTeam, "prev")}${bookmarkButton(teamSlug(ctx.teams[i]))}<a class="list" href="${ctx.listHref(i)}" title="${L.teamList}" aria-label="${L.teamList} (${n(i + 1)} / ${n(ctx.teams.length)})">${PagerIcon.LIST}<span>${n(i + 1)} / ${n(ctx.teams.length)}</span></a>${step(ctx.teams[i + 1], PagerIcon.NEXT, L.nextTeam, "next")}</div>`;
 };
+// 팀 이동 막대의 글자가 칸보다 길면 막대 전체의 글자 크기를 가장 긴 글자가 들어갈 만큼 줄인다 (칸 폭이 바뀔 때마다 다시 맞춘다)
+const PAGER_FONT_MIN = 10;  // px. 이보다 작게는 줄이지 않고 말줄임표로 자른다
+const fitPager = el => {
+  if (!el.isConnected) return pagerFit.unobserve(el);
+  el.style.fontSize = "";
+  const labels = [...el.querySelectorAll(":scope>*>span")];
+  if (!el.offsetWidth) return;  // 숨겨진 막대 (넓은 화면의 dock)
+  const ratio = Math.min(...labels.map(s => s.clientWidth / s.scrollWidth));
+  if (ratio < 1) el.style.fontSize = `${Math.max(PAGER_FONT_MIN, Math.floor(parseFloat(getComputedStyle(el).fontSize) * ratio))}px`;
+};
+const pagerFit = new ResizeObserver(entries => entries.forEach(e => fitPager(e.target)));
 let pagerCtx = null;  // 지금 그린 팀 페이지의 목록 (숫자 키로 n번째 팀에 갈 때 쓴다). .team-pager 가 화면에 있을 때만 유효하다.
 function renderTeam(slug, scope, parentSlug) {
   mounted = null;
@@ -317,7 +333,7 @@ function renderTeam(slug, scope, parentSlug) {
   pagerCtx = ctx;
   if (!t || (scope && at < 0)) { setView(Nav.CHALLENGES, L.team); app.innerHTML = `<a class="back" href="/${CHALLENGES_PATH}">${L.back}</a><div class="empty">${L.teamNotFound}</div>`; return; }
   const challenge = CH_BY_TITLE.get(t.challenge);
-  setView(scope === TeamScope.REGION ? Nav.REGIONS : scope === TeamScope.AWARDS ? Nav.AWARDS : Nav.CHALLENGES, t.name);
+  setView(scope === TeamScope.REGION ? Nav.REGIONS : scope === TeamScope.AWARDS ? Nav.AWARDS : scope === TeamScope.BOOKMARKS ? Nav.BOOKMARKS : Nav.CHALLENGES, t.name);
   const challengeText = challenge ? mText(challenge, "title") : t.challenge;
   const regionLk = REG.some(r => r.name === t.region) ? `<a href="/regions/${encodeURIComponent(regionSlug(t.region))}">${esc(t.region)}</a>` : esc(t.region);
   const cards = [
@@ -337,6 +353,7 @@ function renderTeam(slug, scope, parentSlug) {
     <div class="card team-sec team-links"><div class="card-h"><h2>${L.linksTitle}</h2></div><div class="card-c link-grid">${links}</div></div>
     <div class="card team-sec"><div class="card-h"><h2>${L.introTitle}</h2></div><div class="card-c" id="intro" data-slug="${esc(slug)}"></div></div>${demo}${project}</div>
     <aside class="team-side"><div class="side-scroll"><nav id="toc" class="card toc"></nav><div class="card side-links">${links}</div></div>${ctx ? teamPager(ctx, at, "card side") : ""}</aside></div>${ctx ? teamPager(ctx, at, "dock") : ""}`;
+  app.querySelectorAll(".team-pager").forEach(el => pagerFit.observe(el));
   loadTeamIntro(slug);
 }
 // 챌린지 상세(난이도·분야·Details·Resources)는 챌린지별 JSON(data/challenges/<슬러그>.json)을 이 페이지를 열 때 하나만 불러온다. 본문은 build 단계에서 허용 태그만 남긴 HTML이다.
@@ -789,6 +806,87 @@ function renderAwards() {
   bindNominees();
 }
 
+/* ---------- 북마크 ---------- */
+// 북마크한 팀 슬러그를 추가한 순서대로 이 브라우저(localStorage)에 둔다. 데이터에 없는 슬러그는 읽을 때 버린다.
+const BOOKMARKS_KEY = "bookmarks";
+// GTM(dataLayer)으로 보내는 이벤트 이름. GTM에서 이 이름의 맞춤 이벤트 트리거로 GA4 이벤트 태그를 건다.
+const BookmarkEvent = Object.freeze({ ADD: "bookmark_add", REMOVE: "bookmark_remove" });
+let bookmarks = (() => {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(BOOKMARKS_KEY)); } catch {}
+  return Array.isArray(saved) ? saved.filter(s => TEAM_BY_SLUG.has(s)) : [];
+})();
+// 북마크한 팀을 챌린지별로 묶는다: [챌린지 title, 팀 목록(추가한 순서)]. 챌린지는 데이터의 챌린지 순서를 따르고 모르는 챌린지는 맨 뒤다.
+// 이전/다음 팀과 북마크 표도 이 순서를 따라야 화면의 목록과 이동 순서가 같다.
+const bookmarkGroups = () => {
+  const groups = new Map();
+  bookmarks.map(s => TEAM_BY_SLUG.get(s)).forEach(t => (groups.get(t.challenge) || groups.set(t.challenge, []).get(t.challenge)).push(t));
+  const rank = title => { const i = D.challenges.findIndex(c => c.title === title); return i < 0 ? Infinity : i; };
+  return [...groups].sort((a, b) => rank(a[0]) - rank(b[0]));
+};
+const bookmarkedTeams = () => bookmarkGroups().flatMap(([, ts]) => ts);
+const BookmarkIcon = svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>');
+// 헤더의 북마크 버튼: 검색창처럼 가운데 창에 북마크한 팀 목록을 띄운다. 북마크가 없으면 추가하는 방법을 안내한다.
+document.body.insertAdjacentHTML("beforeend", `<div id="bm" class="gs"><div class="gs-box" role="dialog" aria-modal="true"><div class="bm-h"></div><ul id="bm-list"></ul></div></div>`);
+function bmToggle(open) {
+  if (open) {
+    $("gs").classList.remove("open");
+    $("bm").querySelector(".bm-h").textContent = `${L.bookmark} (${n(bookmarks.length)})`;
+    $("bm-list").innerHTML = bookmarks.length ? bookmarkGroups().map(([title, ts]) => `<li class="gs-h">${esc(nomChallengeText(ts[0]))} (${n(ts.length)})</li>${ts.map(t => `<li><a class="gs-item" href="${esc(teamHref(t, TeamScope.BOOKMARKS))}">${avatar(t)}<span class="n">${esc(t.name)}</span><span class="s">${esc(t.region)}</span></a></li>`).join("")}`).join("") : `<li class="gs-empty">${L.noBookmarks}</li>`;
+  }
+  $("bm").classList.toggle("open", open);
+}
+$("bm-open").addEventListener("click", () => bmToggle(true));
+$("bm-list").addEventListener("click", e => { if (e.target.closest("a")) bmToggle(false); });
+$("bm").addEventListener("mousedown", e => { if (e.target === $("bm")) bmToggle(false); });
+addEventListener("keydown", e => { if (e.key === "Escape" && $("bm").classList.contains("open")) bmToggle(false); });
+const paintBookmark = (b, on) => { b.setAttribute("aria-pressed", on); b.title = on ? L.bookmarkRemove : L.bookmarkAdd; };
+const bookmarkButton = slug => {
+  const on = bookmarks.includes(slug);
+  return `<button type="button" class="bm" data-slug="${esc(slug)}" aria-pressed="${on}" title="${on ? L.bookmarkRemove : L.bookmarkAdd}">${BookmarkIcon}<span>${L.bookmark}</span></button>`;
+};
+// 토스트: 화면 위 가운데에 잠깐 보였다가 사라진다. 이미 떠 있으면 기존 토스트가 사라진 뒤에 새 문구가 나타난다 (겹치지 않게).
+const TOAST_MS = 2000, TOAST_HIDE_MS = 250;  // TOAST_HIDE_MS 는 CSS 의 사라지는 전환 시간과 맞춘다
+document.body.insertAdjacentHTML("beforeend", `<div id="toast" class="toast" role="status" aria-live="polite"></div>`);
+let toastTimer = 0, toastRevealTimer = 0, toastNext = "";
+function toast(text) {
+  const el = $("toast");
+  toastNext = text;
+  if (toastRevealTimer) return;  // 사라지는 중이면 새 문구만 바꿔 둔다
+  clearTimeout(toastTimer);
+  const reveal = () => {
+    toastRevealTimer = 0;
+    el.textContent = toastNext;
+    el.classList.add("show");
+    toastTimer = setTimeout(() => el.classList.remove("show"), TOAST_MS);
+  };
+  if (el.classList.contains("show") && !reduceMotion.matches) { el.classList.remove("show"); toastRevealTimer = setTimeout(reveal, TOAST_HIDE_MS); }
+  else reveal();
+}
+// 팀 페이지의 버튼(넓은 화면 카드·좁은 화면 막대 두 벌)을 함께 바꾼다. 화면은 다시 그리지 않으므로 북마크 목록에서 빼도 지금 팀 페이지는 그대로 둔다.
+function toggleBookmark(slug) {
+  const on = !bookmarks.includes(slug), t = TEAM_BY_SLUG.get(slug);
+  bookmarks = on ? [...bookmarks, slug] : bookmarks.filter(s => s !== slug);
+  try { localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks)); } catch {}
+  window.dataLayer?.push({ event: on ? BookmarkEvent.ADD : BookmarkEvent.REMOVE, team_slug: slug, team_name: t.name, team_challenge: t.challenge, team_region: t.region, team_country: t.country });
+  app.querySelectorAll(`button.bm[data-slug="${CSS.escape(slug)}"]`).forEach(b => paintBookmark(b, on));
+  toast(on ? L.bookmarkAdded : L.bookmarkRemoved);
+}
+document.addEventListener("click", e => { const b = e.target.closest("button.bm"); if (b) toggleBookmark(b.dataset.slug); });
+const BOOKMARK_COLS = 6;  // 북마크 표의 열 수 (번호·팀·챌린지·지역·프로젝트명·팀원 수)
+function renderBookmarks() {
+  mounted = null;
+  setView(Nav.BOOKMARKS, L.navBookmarks);
+  const teams = bookmarkedTeams(), href = t => esc(teamHref(t, TeamScope.BOOKMARKS));
+  app.innerHTML = `<h1>${L.navBookmarks}</h1><p class="lead">${L.bookmarksLead(n(teams.length))}</p>
+    ${teams.length ? `<div class="card"><div class="card-c"><div class="tscroll"><table>
+    <colgroup><col style="width:64px"><col><col style="width:24%"><col style="width:14%"><col style="width:22%"><col style="width:120px"></colgroup>
+    <thead><tr><th class="num">${L.no}</th><th>${L.team}</th><th>${L.challenge}</th><th>${L.region}</th><th>${L.projectName}</th><th class="num">${L.members}</th></tr></thead>
+    <tbody>${teams.map((t, i) => `<tr class="go" data-href="${href(t)}"><td class="num">${i + 1}</td><td><div class="tname">${avatar(t)}<a class="name" href="${href(t)}">${esc(t.name)}</a>${tierMark(t)}</div></td>
+      <td title="${esc(nomChallengeText(t))}">${esc(nomChallengeText(t))}</td><td title="${esc(t.region)}">${esc(t.region)}</td><td title="${esc(t.projectName)}">${t.projectName ? esc(t.projectName) : `<span class="no">-</span>`}</td><td class="num">${t.members ?? "-"}</td></tr>`).join("")}</tbody></table></div></div></div>`
+    : `<div class="empty">${L.noBookmarks}</div>`}`;
+}
+
 /* ---------- 소개 ---------- */
 function renderAbout() {
   mounted = null;
@@ -817,7 +915,7 @@ function route() {
   // 들어온 목록이 없는 /teams/<팀> (예전 주소)은 그 팀의 챌린지 목록 아래 주소로 옮긴다
   const legacyTeam = kind === TEAMS_PATH && slug && TEAM_BY_SLUG.get(slug);
   if (legacyTeam && !teamHref(legacyTeam).startsWith(`/${TEAMS_PATH}/`)) { history.replaceState(null, "", teamHref(legacyTeam)); return route(); }
-  if (kind === AWARDS_PATH && slug === TEAMS_PATH) [slug, p, team] = ["", TEAMS_PATH, p];  // /awards/teams/<팀> 에는 상위 조각이 없다
+  if ((kind === AWARDS_PATH || kind === BOOKMARKS_PATH) && slug === TEAMS_PATH) [slug, p, team] = ["", TEAMS_PATH, p];  // /awards/teams/<팀>, /bookmarks/teams/<팀> 에는 상위 조각이 없다
   if (p !== TEAMS_PATH) team = "";
   const view = `${kind}/${slug}/${team}`;
   const toTeam = team && Object.values(TeamScope).includes(kind);
@@ -828,6 +926,7 @@ function route() {
     else if (kind === CHALLENGES_PATH && slug) renderChallenge(slug, parseInt(p, 10) || 1);
     else if (kind === CHALLENGES_PATH) { mounted = null; renderChallengeList(); }
     else if (kind === AWARDS_PATH) renderAwards();
+    else if (kind === BOOKMARKS_PATH) renderBookmarks();
     else if (kind === TEAMS_PATH && slug) renderTeam(slug);
     else if (kind === "about") renderAbout();
     else if (kind === "license") renderLicense();
@@ -960,6 +1059,7 @@ function gsRender() {
   gsMark(0);
 }
 function gsToggle(open) {
+  if (open) bmToggle(false);
   $("gs").classList.toggle("open", open);
   if (open) { $("gs-q").value = ""; gsRender(); $("gs-q").focus(); }
 }

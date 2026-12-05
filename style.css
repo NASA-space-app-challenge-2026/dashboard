@@ -31,9 +31,9 @@ nav{display:flex;gap:4px}
 nav a{padding:6px 14px;border-radius:calc(var(--radius) - 2px);text-decoration:none;color:hsl(var(--muted-foreground));font-size:16px;font-weight:500}
 nav a:hover{background:hsl(var(--accent));color:hsl(var(--foreground))}
 nav a.active{background:hsl(var(--accent));color:hsl(var(--foreground))}
-button.lang{height:34px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;border-radius:calc(var(--radius) - 2px);border:0;
+button.lang{height:34px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;border-radius:calc(var(--radius) - 2px);border:1px solid hsl(var(--border));
   background:transparent;color:hsl(var(--muted-foreground));font:inherit;font-size:15px;font-weight:500;cursor:pointer}
-button.lang #lang-short{display:none}
+button.lang #lang-label{display:none}
 button.lang:hover{background:hsl(var(--accent));color:hsl(var(--foreground))}
 h1{font-size:32px;font-weight:700;letter-spacing:-.02em;margin:0 0 6px}
 .lead{color:hsl(var(--muted-foreground));margin:0 0 28px}
@@ -372,22 +372,29 @@ html.zoom-lock{overflow:hidden}
 .side-links .ico{width:30px;height:30px;border-radius:8px}
 .side-links small{display:none}  /* 낮은 화면에서도 목차와 함께 한 화면에 들어오도록 주소는 빼고 한 줄로 둔다 */
 /* 팀 이동 (이전 팀 · 목록 · 다음 팀): 넓은 화면은 오른쪽 열 맨 아래 카드(.side), 좁은 화면은 아래 가운데에 떠 있는 막대(.dock) */
-.team-pager{display:grid;grid-template-columns:repeat(3,1fr);overflow:hidden;padding:0}
+.team-pager{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:hidden;padding:0;font-size:14px}  /* 글자 크기는 app.js fitPager 가 칸에 맞춰 줄인다 */
 .team-pager.side{margin-top:auto;position:sticky;bottom:16px;view-transition-name:team-pager-side}  /* 오른쪽 열 맨 아래에 붙고, 열이 아직 화면 아래로 이어지는 맨 위에서도 화면 바닥에서 16px 띄워 늘 보인다 */
 .team-pager.dock{view-transition-name:team-pager-dock}
 .team-side>.team-pager.kept,#app>.team-pager.dock.kept{animation:none}  /* 팀 사이를 이동할 때는 올라오는 애니메이션 대신 히어로 애니메이션으로 이어진다 */
 .pager-vt::view-transition-old(root),.pager-vt::view-transition-new(root){animation:none}
 .pager-vt::view-transition-group(*){animation-duration:.35s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
-.team-pager>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 4px;color:hsl(var(--muted-foreground));font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;
+.team-pager>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 4px;color:hsl(var(--muted-foreground));font-size:inherit;font-weight:500;text-decoration:none;white-space:nowrap;
   transition:background-color .2s ease,color .2s ease,transform .15s ease}
 .team-pager>*+*{border-left:1px solid hsl(var(--border))}
-.team-pager a:hover{background:hsl(var(--accent));color:hsl(var(--foreground))}
-.team-pager a:active{transform:scale(.94)}
+.team-pager button{background:none;border-top:0;border-right:0;border-bottom:0;border-radius:0;font-family:inherit;cursor:pointer}
+.team-pager a:hover,.team-pager button:hover{background:hsl(var(--accent));color:hsl(var(--foreground))}
+.team-pager a:active,.team-pager button:active{transform:scale(.94)}
+.team-pager .bm[aria-pressed=true]{color:hsl(var(--foreground))}  /* 북마크한 팀: 사이트 기본 글자색으로 채운 아이콘 */
+.team-pager .bm[aria-pressed=true] svg{fill:currentColor}
+/* 넓은 화면의 오른쪽 카드(.side)는 북마크를 윗줄 전체 폭에 두고, 아랫줄에 이전 팀 · 목록 · 다음 팀을 둔다 */
+.team-pager.side{grid-template-columns:repeat(3,minmax(0,1fr))}
+.team-pager.side .bm{grid-column:1/-1;grid-row:1;flex-direction:row;gap:8px;border-left:0;border-bottom:1px solid hsl(var(--border))}
 .team-pager .off{opacity:.35;cursor:default}
+.team-pager>*>span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .team-pager svg{transition:transform .2s cubic-bezier(.22,1,.36,1)}
 .team-pager a.prev:hover svg{transform:translateX(-3px)}
 .team-pager a.next:hover svg{transform:translateX(3px)}
-.team-pager a.list:hover svg{transform:scale(1.12)}
+.team-pager a.list:hover svg,.team-pager .bm:hover svg{transform:scale(1.12)}
 .team-pager.dock{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;width:min(360px,calc(100vw - 32px));transform:translateX(-50%);
   border:1px solid hsl(var(--border));border-radius:calc(var(--radius) + 8px);background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 8px 32px rgb(0 0 0/.45);
   transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .3s ease}
@@ -395,7 +402,7 @@ html.zoom-lock{overflow:hidden}
 .team-pager.dock.hide{transform:translate(-50%,calc(100% + 24px));opacity:0;pointer-events:none}
 @keyframes dock-in{from{opacity:0;transform:translate(-50%,calc(100% + 24px))}to{opacity:1;transform:translateX(-50%)}}
 @media(min-width:1101px){.team-pager.dock{display:none}}
-@media(prefers-reduced-motion:reduce){#app>.team-pager.dock{animation:none}.team-pager>*,.team-pager svg,.team-pager.dock{transition:none}.team-pager a:hover svg,.team-pager a:active{transform:none}}
+@media(prefers-reduced-motion:reduce){#app>.team-pager.dock{animation:none}.team-pager>*,.team-pager svg,.team-pager.dock{transition:none}.team-pager a:hover svg,.team-pager a:active,.team-pager .bm:hover svg,.team-pager button:active{transform:none}}
 .empty-row{text-align:center;color:hsl(var(--muted-foreground))}
 .tsearch{position:relative;flex:none;width:100%;max-width:360px}
 .tsearch input{width:100%}
@@ -428,6 +435,10 @@ button.gs-open:hover{background:hsl(var(--accent));color:hsl(var(--foreground))}
 .gs-item.on{background:hsl(var(--accent))}
 .gs-item .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gs-item .s{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:hsl(var(--muted-foreground))}
+.gs-box .bm-h{flex:none;padding:14px 18px 8px;font-size:15px;font-weight:600;color:hsl(var(--muted-foreground))}
+button.bm-open{margin:0 -20px}  /* 헤더 간격(28px)을 8px로 좁혀 검색 버튼·언어 버튼 가까이 붙인다 */
+.gs-item{text-decoration:none}
+#bm-list .gs-item:hover{background:hsl(var(--accent))}
 .gs-empty{padding:16px 12px;text-align:center;color:hsl(var(--muted-foreground))}
 @media(max-width:640px){.gs-open kbd,.gs-open span{display:none}}
 
@@ -437,3 +448,7 @@ button.gs-open:hover{background:hsl(var(--accent));color:hsl(var(--foreground))}
 @keyframes cat-meow-bounce{0%{transform:scale(1)}30%{transform:scale(1.08,.94)}60%{transform:scale(.96,1.04)}100%{transform:scale(1)}}
 #live2dcanvas.meowing{animation:cat-meow-bounce .35s ease-out}
 #live2d-widget::before{content:"";position:absolute;z-index:-1;left:15%;bottom:24%;width:70%;height:8%;border-radius:50%;background:radial-gradient(closest-side,rgb(0 0 0/.45),transparent);pointer-events:none!important}
+.toast{position:fixed;top:76px;left:50%;z-index:60;max-width:calc(100vw - 32px);padding:6px 16px;border:1px solid hsl(var(--border));border-radius:calc(var(--radius) + 4px);background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 12px 32px rgb(0 0 0/.7),0 2px 8px rgb(0 0 0/.5);font-size:15px;font-weight:700;text-align:center;
+  opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-8px);transition:opacity .2s ease,transform .25s cubic-bezier(.22,1,.36,1),visibility 0s .25s}
+.toast.show{opacity:1;visibility:visible;transform:translateX(-50%);transition-delay:0s}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
