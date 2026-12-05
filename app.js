@@ -309,7 +309,7 @@ function teamScope(scope, parentSlug, params) {
   const listHref = () => `/regions/${encodeURIComponent(r.slug)}`;
   return r && (fromNominees ? { ...nominees(NomineeScope.REGION, regionNominees(r.name)), listHref } : { scope, teams: regionGroups(r.name).flatMap(([, ts]) => ts), search: "", listHref });
 }
-// 이전 팀 · 북마크 · 목록 · 다음 팀. 넓은 화면은 오른쪽 열의 맨 아래 카드(side), 좁은 화면은 화면 아래 가운데에 떠 있는 막대(dock)로 보여 준다.
+// 이전 팀 · 북마크 · 목록 · 다음 팀. 넓은 화면은 오른쪽 열의 맨 아래 카드(rail), 좁은 화면은 화면 아래 가운데에 떠 있는 막대(dock)로 보여 준다.
 const teamPager = (ctx, i, cls) => {
   const step = (t, icon, label, dir) => t
     ? `<a class="${dir}" href="${esc(teamHref(t, ctx.scope, ctx.search))}" title="${esc(t.name)}">${icon}<span>${label}</span></a>`
@@ -355,7 +355,7 @@ function renderTeam(slug, scope, parentSlug) {
     <div class="team-layout"><div class="team-main"><div class="grid">${cards}</div>
     <div class="card team-sec team-links"><div class="card-h"><h2>${L.linksTitle}</h2></div><div class="card-c link-grid">${links}</div></div>
     <div class="card team-sec"><div class="card-h"><h2>${L.introTitle}</h2></div><div class="card-c" id="intro" data-slug="${esc(slug)}"></div></div>${demo}${project}</div>
-    <aside class="team-side"><div class="side-scroll"><nav id="toc" class="card toc"></nav><div class="card side-links">${links}</div></div>${ctx ? teamPager(ctx, at, "card side") : ""}</aside></div>${ctx ? teamPager(ctx, at, "dock") : ""}`;
+    <aside class="team-side"><div class="side-scroll"><nav id="toc" class="card toc"></nav><div class="card side-links">${links}</div></div>${ctx ? teamPager(ctx, at, "card rail") : ""}</aside></div>${ctx ? teamPager(ctx, at, "dock") : ""}`;
   app.querySelectorAll(".team-pager").forEach(el => pagerFit.observe(el));
   loadTeamIntro(slug);
 }

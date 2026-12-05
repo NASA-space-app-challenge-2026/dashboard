@@ -386,9 +386,9 @@ html.zoom-lock{overflow:hidden}
 .side-links .link-tile{gap:8px;padding:6px 8px;font-size:15px}
 .side-links .ico{width:30px;height:30px;border-radius:8px}
 .side-links small{display:none}  /* 낮은 화면에서도 목차와 함께 한 화면에 들어오도록 주소는 빼고 한 줄로 둔다 */
-/* 팀 이동 (이전 팀 · 목록 · 다음 팀): 넓은 화면은 오른쪽 열 맨 아래 카드(.side), 좁은 화면은 아래 가운데에 떠 있는 막대(.dock) */
+/* 팀 이동 (이전 팀 · 목록 · 다음 팀): 넓은 화면은 오른쪽 열 맨 아래 카드(.rail), 좁은 화면은 아래 가운데에 떠 있는 막대(.dock) */
 .team-pager{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:hidden;padding:0;font-size:14px}  /* 글자 크기는 app.js fitPager 가 칸에 맞춰 줄인다 */
-.team-pager.side{margin-top:auto;position:sticky;bottom:16px;view-transition-name:team-pager-side}  /* 오른쪽 열 맨 아래에 붙고, 열이 아직 화면 아래로 이어지는 맨 위에서도 화면 바닥에서 16px 띄워 늘 보인다 */
+.team-pager.rail{margin-top:auto;position:sticky;bottom:16px;view-transition-name:team-pager-side}  /* 오른쪽 열 맨 아래에 붙고, 열이 아직 화면 아래로 이어지는 맨 위에서도 화면 바닥에서 16px 띄워 늘 보인다 */
 .team-pager.dock{view-transition-name:team-pager-dock}
 .team-side>.team-pager.kept,#app>.team-pager.dock.kept{animation:none}  /* 팀 사이를 이동할 때는 올라오는 애니메이션 대신 히어로 애니메이션으로 이어진다 */
 .pager-vt::view-transition-old(root),.pager-vt::view-transition-new(root){animation:none}
@@ -401,9 +401,9 @@ html.zoom-lock{overflow:hidden}
 .team-pager a:active,.team-pager button:active{transform:scale(.94)}
 .team-pager .bm[aria-pressed=true]{color:hsl(var(--foreground))}  /* 북마크한 팀: 사이트 기본 글자색으로 채운 아이콘 */
 .team-pager .bm[aria-pressed=true] svg{fill:currentColor}
-/* 넓은 화면의 오른쪽 카드(.side)는 북마크를 윗줄 전체 폭에 두고, 아랫줄에 이전 팀 · 목록 · 다음 팀을 둔다 */
-.team-pager.side{grid-template-columns:repeat(3,minmax(0,1fr))}
-.team-pager.side .bm{grid-column:1/-1;grid-row:1;flex-direction:row;gap:8px;border-left:0;border-bottom:1px solid hsl(var(--border))}
+/* 넓은 화면의 오른쪽 카드(.rail)는 북마크를 윗줄 전체 폭에 두고, 아랫줄에 이전 팀 · 목록 · 다음 팀을 둔다 */
+.team-pager.rail{grid-template-columns:repeat(3,minmax(0,1fr))}
+.team-pager.rail .bm{grid-column:1/-1;grid-row:1;flex-direction:row;gap:8px;border-left:0;border-bottom:1px solid hsl(var(--border))}
 .team-pager .off{opacity:.35;cursor:default}
 .team-pager>*>span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .team-pager svg{transition:transform .2s cubic-bezier(.22,1,.36,1)}
