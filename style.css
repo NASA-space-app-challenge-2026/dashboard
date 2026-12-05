@@ -105,7 +105,19 @@ th:first-child,td:first-child{padding-left:8px;padding-right:8px;text-overflow:c
 td.num,th.num{text-align:center}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 td a.name{font-weight:600;text-decoration:none}td a.name:hover,tr.go:hover a.name,td.go:hover a.name{text-decoration:underline}
 tr.go,td.go{cursor:pointer}
-.tname{display:flex;align-items:center;gap:10px}
+.tname{display:flex;align-items:center;gap:10px;min-width:0}
+.tname a.name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tier{flex:none;display:inline-flex;align-items:center;gap:6px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;
+  color:hsl(var(--tier-h) 70% 75%);background:hsl(var(--tier-h) 60% 50%/.12);border:1px solid hsl(var(--tier-h) 60% 60%/.35)}
+.tier .pips{display:inline-flex;gap:2px}.tier .pips i{width:5px;height:5px;border-radius:50%;background:currentColor}
+.tier-nominee{--tier-h:215}
+/* 팀 상세 제목 옆: 같은 색 체계를 키우고 은은한 빛을 더한다 */
+.team-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin-bottom:6px}.team-title h1{margin:0;min-width:0;overflow-wrap:anywhere}
+.tier.lg{gap:8px;padding:5px 14px;font-size:14px;font-weight:600;letter-spacing:.01em;text-decoration:none;
+  background:linear-gradient(135deg,hsl(var(--tier-h) 60% 50%/.22),hsl(var(--tier-h) 60% 50%/.08));
+  box-shadow:0 0 18px hsl(var(--tier-h) 80% 60%/.25),inset 0 1px 0 hsl(var(--tier-h) 80% 85%/.15);transition:box-shadow .2s,border-color .2s}
+.tier.lg:hover{border-color:hsl(var(--tier-h) 70% 70%/.7);box-shadow:0 0 26px hsl(var(--tier-h) 80% 60%/.4),inset 0 1px 0 hsl(var(--tier-h) 80% 85%/.2)}
+.tier.lg .pips{gap:3px}.tier.lg .pips i{width:7px;height:7px;box-shadow:0 0 6px currentColor}
 .avatar{position:relative;flex:none;display:inline-flex;align-items:flex-end;justify-content:center;width:28px;height:28px;border-radius:50%;overflow:hidden;background:hsl(var(--muted));color:hsl(var(--muted-foreground)/.55)}
 .avatar svg{width:100%;height:100%;fill:currentColor}
 .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.15);transition:opacity .35s ease,transform .5s ease}
@@ -147,6 +159,9 @@ tbody tr{height:40px}
 
 /* region page */
 .sec-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 14px}.sec-h h2.sec{margin:0}.sec-h button.more{margin:0 0 0 8px;height:34px}
+.card.nom{margin-bottom:28px}
+.card.schedule{margin-bottom:16px}.schedule ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.schedule li{display:flex;flex-wrap:wrap;gap:0 16px}.schedule time{min-width:10em;font-weight:600;font-variant-numeric:tabular-nums}
 h2.sec{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:8px 0 14px}
 
 footer.foot .lic{margin-top:10px;font-size:14px}footer.foot .lic a{text-decoration:underline;text-underline-offset:2px}footer.foot .lic a:hover{color:hsl(var(--foreground))}
@@ -182,8 +197,8 @@ footer.foot .lic{margin-top:10px;font-size:14px}footer.foot .lic a{text-decorati
 @media(min-width:1101px){
   .tscroll{overflow:visible}
   .list-head{position:sticky;top:var(--hdr);z-index:6;height:var(--list-head-h);box-sizing:border-box;padding-top:0;align-items:center;background:var(--sticky-bg)}
-  #list>.pager,#regtable>.pager{position:sticky;top:calc(var(--hdr) + var(--list-head-h));z-index:5;margin:0;padding:8px 0 16px;height:var(--list-pager-h);box-sizing:border-box;background:var(--sticky-bg)}
-  #list th,#regtable th{position:sticky;top:calc(var(--hdr) + var(--list-head-h) + var(--list-pager-h));z-index:4;background:var(--sticky-bg);box-shadow:inset 0 -1px hsl(var(--border))}
+  #list>.pager,#regtable>.pager,#nomlist>.pager{position:sticky;top:calc(var(--hdr) + var(--list-head-h));z-index:5;margin:0;padding:8px 0 16px;height:var(--list-pager-h);box-sizing:border-box;background:var(--sticky-bg)}
+  #list th,#regtable th,#nomlist th{position:sticky;top:calc(var(--hdr) + var(--list-head-h) + var(--list-pager-h));z-index:4;background:var(--sticky-bg);box-shadow:inset 0 -1px hsl(var(--border))}
 }
 
 /* 지역 페이지: 스크롤할 때 현재 챌린지 제목(summary)을 상단 헤더 아래에 고정한다 (details 가 끝나면 함께 밀려난다) */
@@ -198,8 +213,8 @@ details{scroll-margin-top:calc(var(--hdr) + 8px)}
 
 /* page-change animation: tbody is re-created on every pagination/sort/search */
 @keyframes rows-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-#list tbody,#regtable tbody{animation:rows-in .35s ease-out both}
-@media (prefers-reduced-motion:reduce){#list tbody,#regtable tbody{animation:none}}
+#list tbody,#regtable tbody,#nomlist tbody{animation:rows-in .35s ease-out both}
+@media (prefers-reduced-motion:reduce){#list tbody,#regtable tbody,#nomlist tbody{animation:none}}
 
 /* mobile */
 button,summary,nav a,.pager button{touch-action:manipulation}
@@ -377,7 +392,8 @@ html.zoom-lock{overflow:hidden}
 .empty-row{text-align:center;color:hsl(var(--muted-foreground))}
 .tsearch{position:relative;flex:none;width:100%;max-width:360px}
 .tsearch input{width:100%}
-.tsearch #chip{position:absolute;left:7px;top:50%;transform:translateY(-50%);max-width:65%;z-index:1}
+.tsearch #chip,.tsearch #nom-chip{position:absolute;left:7px;top:50%;transform:translateY(-50%);max-width:65%;z-index:1}
+#nomlist .tsearch{max-width:520px}#nomlist .tsearch #nom-chip{display:flex;gap:4px;max-width:75%}#nomlist .tsearch #nom-chip button.chip{min-width:0}
 .tsearch button.chip{height:28px;max-width:100%;padding:0 10px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* global search (Cmd/Ctrl+K) */

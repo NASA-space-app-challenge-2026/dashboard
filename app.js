@@ -1,4 +1,4 @@
-// History API 라우팅 SPA: /stats (기본), /challenges, /challenges/<slug>/<page>, /challenges/<slug>/teams/<팀>, /regions, /regions/<소문자-하이픈 이름>, /regions/<이름>/teams/<팀>, /teams/<팀> (예전 주소), /about
+// History API 라우팅 SPA: /awards (기본, / 로 들어오면 이 주소로 옮긴다), /challenges, /stats, /challenges/<slug>/<page>, /challenges/<slug>/teams/<팀>, /regions, /regions/<소문자-하이픈 이름>, /regions/<이름>/teams/<팀>, /teams/<팀> (예전 주소), /about
 const BASE = "https://www.spaceappschallenge.org";
 const PAGE_SIZE = 20;
 const REPO_URL = "https://github.com/NASA-space-app-challenge-2026/dashboard";
@@ -9,12 +9,12 @@ const LICENSES = [
   { name: "Hijiki (Tororo & Hijiki)", by: "Live2D Inc.", url: "https://www.live2d.com/en/learn/sample/", license: "Live2D Free Material License, Cubism Sample Data Terms", licenseUrl: "https://www.live2d.com/eula/live2d-sample-model-terms_en.html" },
   { name: "Cat Meow Sound", by: "Josh W. Comeau", url: "https://github.com/joshwcomeau/use-sound", license: "MIT", licenseUrl: "https://opensource.org/license/mit" },
 ];
-const Nav = Object.freeze({ CHALLENGES: "challenges", STATS: "stats", REGIONS: "regions", ABOUT: "about", LICENSE: "license" });
+const Nav = Object.freeze({ AWARDS: "awards", CHALLENGES: "challenges", STATS: "stats", REGIONS: "regions", ABOUT: "about", LICENSE: "license" });
 const Lang = Object.freeze({ KO: "ko", EN: "en" });
 const LANG_KEY = "lang";
 const STRINGS = {
   [Lang.KO]: {
-    langToggle: "EN", langShort: "EN", searchLabel: "검색", gsPh: "챌린지, 팀, 지역, 국가 이름으로 검색", searchChallenges: "챌린지", searchRegions: "지역", searchTeams: "팀", searchEmpty: "검색 결과가 없습니다.", footer: "NASA 또는 NASA Space Apps Challenge 주최 측과 무관한 비공식 통계 페이지입니다.", navChallenges: "챌린지", navStats: "통계", navRegions: "지역", navAbout: "소개",
+    langToggle: "EN", langShort: "EN", searchLabel: "검색", gsPh: "챌린지, 팀, 지역, 국가 이름으로 검색", searchChallenges: "챌린지", searchRegions: "지역", searchTeams: "팀", searchEmpty: "검색 결과가 없습니다.", footer: "NASA 또는 NASA Space Apps Challenge 주최 측과 무관한 비공식 통계 페이지입니다.", navAwards: "어워드", navChallenges: "챌린지", navStats: "통계", navRegions: "지역", navAbout: "소개",
     aboutTitle: "NASA Space Apps Challenge 소개",
     aboutBody: [
       "NASA Space Apps Challenge는 NASA가 매년 개최하는 세계 최대 규모의 국제 해커톤입니다. 누구나 팀을 이뤄 참가할 수 있으며, NASA가 공개한 우주·지구 관측 데이터를 활용해 실제 문제를 해결하는 프로젝트를 만듭니다.",
@@ -31,7 +31,7 @@ const STRINGS = {
     detailLead: (teams, members) => `제출 팀 ${teams}팀 · 총 ${members}명`,
     official: "공식 챌린지 페이지 ↗", noTeams: "제출한 팀이 없습니다.", teamSearchPh: "팀 또는 지역 검색", challengeSearchPh: "팀 검색", clearRegion: "지역 필터 해제", clickRegionHint: "눌러서 이 지역만 보기", noTeamMatch: "조건에 맞는 팀이 없습니다.",
     teamPage: "팀 소개", teamNotFound: "존재하지 않는 팀입니다.", officialTeam: "공식 팀 페이지 ↗", linksTitle: "링크", introTitle: "팀 소개 글", teamOwner: "팀 소유자", projectSummary: "프로젝트 요약", challengeDetails: "챌린지 상세", challengeResources: "리소스", difficulty: "난이도", subjects: "분야", projectDetails: "프로젝트 상세", dataRefs: "사용한 데이터", zoom: "확대", openNew: "새 탭에서 열기", unzoom: "축소", showTranslated: "한국어로 번역", showOriginal: "자동 번역됨 · 원문 보기", projectRefs: "참고 자료 · 라이브러리", noIntro: "등록된 소개 글이 없습니다.", demo: "데모", project: "프로젝트", source: "소스",
-    team: "팀명", region: "지역", members: "팀원 수", country: "국가", teamsReg: "등록 팀", teamsSub: "제출 팀", rate: "제출률", no: "번호",
+    team: "팀명", projectName: "프로젝트명", region: "지역", members: "팀원 수", country: "국가", teamsReg: "등록 팀", teamsSub: "제출 팀", rate: "제출률", no: "번호",
     prev: "이전", next: "다음", prevTeam: "이전 팀", nextTeam: "다음 팀", teamList: "목록", teamPager: "팀 이동",
     stats: "2026 통계",
     cardTotal: "전체 등록 팀", cardSubmitted: "최종 제출 팀", cardRate: pct => `제출률 ${pct}%`,
@@ -44,10 +44,12 @@ const STRINGS = {
     unitPeople: k => `${k}명`, unitTeams: v => `${v}팀`,
     regionBack: "← 지역 목록", regionNotFound: "존재하지 않는 지역입니다.", regionsLead: (regions, countries) => `제출 팀 기준으로 ${regions}개 지역, ${countries}개 국가가 참가했습니다`, challengesLead: (challenges, teams) => `전체 ${challenges}개 챌린지에 ${teams}팀이 제출했습니다`,
     regionChallengesTitle: "챌린지별 제출 팀", expandAll: "모두 펼치기", collapseAll: "모두 접기", noRegionTeams: "이 지역에서 제출한 팀이 없습니다.",
+    tierNominee: "Global Nominee", nomineesTitle: "Global Nominees", nomineesLead: teams => `각 지역·유니버설 행사 심사위원이 글로벌 심사에 올린 ${teams}팀입니다`, officialAward: "공식 Global Nominees 페이지 ↗", clearChallenge: "챌린지 필터 해제", clickChallengeHint: "눌러서 이 챌린지만 보기", nomineesSearchPh: "팀, 챌린지, 지역, 국가 검색",
+    scheduleTitle: "향후 일정", scheduleFinalists: "Global Finalists · Honorable Mentions 발표", scheduleWinners: "Global Winners 발표",
     loadErr: "data/teams.js 를 불러오지 못했습니다. src/build.py 를 실행하세요."
   },
   [Lang.EN]: {
-    langToggle: "한국어", langShort: "KO", searchLabel: "Search", gsPh: "Search by challenge, team, region or country", searchChallenges: "Challenges", searchRegions: "Regions", searchTeams: "Teams", searchEmpty: "No results.", footer: "Unofficial statistics page. Not affiliated with NASA or the NASA Space Apps Challenge organizers.", navChallenges: "Challenges", navStats: "Stats", navRegions: "Regions", navAbout: "About",
+    langToggle: "한국어", langShort: "KO", searchLabel: "Search", gsPh: "Search by challenge, team, region or country", searchChallenges: "Challenges", searchRegions: "Regions", searchTeams: "Teams", searchEmpty: "No results.", footer: "Unofficial statistics page. Not affiliated with NASA or the NASA Space Apps Challenge organizers.", navAwards: "Awards", navChallenges: "Challenges", navStats: "Stats", navRegions: "Regions", navAbout: "About",
     aboutTitle: "About NASA Space Apps Challenge",
     aboutBody: [
       "The NASA Space Apps Challenge is the largest annual international hackathon, hosted by NASA. Anyone can join a team and build projects that tackle real-world problems using the space and Earth observation data NASA makes openly available.",
@@ -64,7 +66,7 @@ const STRINGS = {
     detailLead: (teams, members) => `${teams} submitted teams · ${members} members total`,
     official: "Official challenge page ↗", noTeams: "No teams have submitted.", teamSearchPh: "Search team or region", challengeSearchPh: "Search team", clearRegion: "Clear region filter", clickRegionHint: "Click to show this region only", noTeamMatch: "No teams match.",
     teamPage: "Team page", teamNotFound: "Team not found.", officialTeam: "Official team page ↗", linksTitle: "Links", introTitle: "About the team", teamOwner: "Team Owner", projectSummary: "Project summary", challengeDetails: "Challenge details", challengeResources: "Resources", difficulty: "Difficulty", subjects: "Subjects", projectDetails: "Project details", dataRefs: "Data used", zoom: "Expand", openNew: "Open in new tab", unzoom: "Collapse", showTranslated: "Translate to Korean", showOriginal: "Auto-translated · Show original", projectRefs: "References & libraries", noIntro: "No introduction has been written.", demo: "Demo", project: "Project", source: "Source",
-    team: "Team", region: "Region", members: "Members", country: "Country", teamsReg: "Registered", teamsSub: "Submitted", rate: "Rate", no: "No.",
+    team: "Team", projectName: "Project name", region: "Region", members: "Members", country: "Country", teamsReg: "Registered", teamsSub: "Submitted", rate: "Rate", no: "No.",
     prev: "Prev", next: "Next", prevTeam: "Prev team", nextTeam: "Next team", teamList: "List", teamPager: "Team navigation",
     stats: "2026 Stats",
     cardTotal: "Registered teams", cardSubmitted: "Final submitted teams", cardRate: pct => `${pct}% submitted`,
@@ -77,6 +79,8 @@ const STRINGS = {
     unitPeople: k => `${k} members`, unitTeams: v => `${v} teams`,
     regionBack: "← Regions", regionNotFound: "Region not found.", regionsLead: (regions, countries) => `By submitted teams, ${regions} regions in ${countries} countries took part`, challengesLead: (challenges, teams) => `${challenges} challenges, ${teams} submitted teams`,
     regionChallengesTitle: "Submitted Teams by Challenge", expandAll: "Expand all", collapseAll: "Collapse all", noRegionTeams: "No teams from this region have submitted.",
+    tierNominee: "Global Nominee", nomineesTitle: "Global Nominees", nomineesLead: teams => `${teams} teams advanced to Global Judging by Local and Universal Event judges`, officialAward: "Official Global Nominees page ↗", clearChallenge: "Clear challenge filter", clickChallengeHint: "Click to show this challenge only", nomineesSearchPh: "Search team, challenge, region or country",
+    scheduleTitle: "Upcoming", scheduleFinalists: "Global Finalists and Honorable Mentions announced", scheduleWinners: "Global Winners announced",
     loadErr: "Failed to load data/teams.js. Run src/build.py."
   }
 };
@@ -92,6 +96,8 @@ const teamSlug = t => t.path.split("/").filter(Boolean).pop();  // "/2026/find-a
 const CHALLENGES_PATH = "challenges";  // 챌린지 페이지 경로 (공식 사이트의 용어를 따른다). 예전 /mission/ 주소는 route() 에서 이 경로로 옮긴다.
 const challengeHref = (slug, page) => `/${CHALLENGES_PATH}/${encodeURIComponent(slug)}${page ? `/${page}` : ""}`;
 const TEAMS_PATH = "teams";
+const AWARDS_PATH = "awards";
+const NOMINEES_URL = `${BASE}/2026/awards/global-nominees/`;
 // 팀 페이지는 들어온 목록을 상위 경로로 구분한다 (/challenges/<챌린지>/teams/<팀>, /regions/<지역>/teams/<팀>). 이전/다음 팀과 목록 버튼이 이 목록을 따른다.
 const TeamScope = Object.freeze({ CHALLENGE: CHALLENGES_PATH, REGION: "regions" });
 // 상위 목록을 정하지 못하면(챌린지 정보가 없는 팀) 예전 주소 /teams/<팀> 으로 둔다
@@ -102,6 +108,24 @@ const teamHref = (t, scope = TeamScope.CHALLENGE) => {
 };
 // 팀 프로필 원형 이미지. 이미지가 없거나 불러오는 중이면 사람 모양 더미를 보여 준다
 const avatar = t => `<span class="avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M0 24c0-6 5-10 12-10s12 4 12 10z"/></svg>${t.image ? `<img src="${esc(t.image)}" alt="" width="28" height="28" loading="lazy" decoding="async">` : ""}</span>`;
+
+// 글로벌 어워드 단계 표시: 위계가 높을수록 점이 늘고 색이 진해진다. Finalist·Winner는 단계와 라벨만 추가하면 된다.
+const AwardTier = Object.freeze({ NOMINEE: "nominee" });
+const AWARD_TIERS = [AwardTier.NOMINEE];  // 낮은 단계 → 높은 단계 순서 (점 개수 = 순서 + 1)
+const teamTier = t => t.nominee ? AwardTier.NOMINEE : null;
+const tierLabel = { [AwardTier.NOMINEE]: () => L.tierNominee };
+const AWARD_SCHEDULE = [  // 어워드 발표 일정 (지난 날짜는 화면에서 빠진다)
+  { date: "2026-12-17", label: () => L.scheduleFinalists },
+  { date: "2027-01-26", label: () => L.scheduleWinners }
+];
+// lg: 팀 상세 제목 옆에 쓰는 큰 표시. 어워드 페이지로 가는 링크다.
+const tierMark = (t, lg = false) => {
+  const tier = teamTier(t);
+  if (!tier) return "";
+  const lv = AWARD_TIERS.indexOf(tier) + 1, label = esc(tierLabel[tier]());
+  const inner = `<span class="pips">${"<i></i>".repeat(lv)}</span>${label}`;
+  return lg ? `<a class="tier lg tier-${tier}" href="/${AWARDS_PATH}">${inner}</a>` : `<span class="tier tier-${tier}" title="${label}">${inner}</span>`;
+};
 // 이미지는 더미 위에 겹쳐 두고, 다 불러온 뒤에 서서히 나타나게 한다 (load 이벤트는 버블링되지 않아 캡처 단계에서 받는다)
 document.addEventListener("load", e => { if (e.target.tagName === "IMG" && e.target.closest(".avatar")) e.target.classList.add("on"); }, true);
 const TEAM_BY_SLUG = new Map(T.map(t => [teamSlug(t), t]));
@@ -117,7 +141,6 @@ const CHALLENGE_TAG_KO = {
 const tagText = name => (lang === Lang.KO && CHALLENGE_TAG_KO[name]) || name;
 const mText = (c, key) => CHALLENGE_TEXT[lang][c.slug]?.[key] || c[key];
 const app = $("app");
-const cell = (l, u) => u ? `<a class="lk" href="${esc(u)}" target="_blank" rel="noopener">${l}</a>` : `<span class="no">-</span>`;
 const count = (arr, f) => arr.reduce((m, x) => (m.set(f(x), (m.get(f(x)) || 0) + 1), m), new Map());
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 const setView = (nav, title) => {
@@ -170,6 +193,7 @@ function renderChallengeList() {
 }
 
 /* ---------- 챌린지 상세 ---------- */
+const CHALLENGE_TEAM_COLS = 5;  // 챌린지 페이지 팀 표의 열 수 (번호·팀·프로젝트명·지역·팀원 수)
 const challengeTeams = title => T.filter(t => t.challenge === title).sort((a, b) => a.name.localeCompare(b.name));  // 챌린지 페이지 목록 순서 (이름순)
 let mounted = null;  // { slug, teams, pages }
 function renderChallenge(slug, pageParam) {
@@ -184,9 +208,10 @@ function renderChallenge(slug, pageParam) {
       <div class="challenge-intro">${challenge.image ? `<img class="challenge-img" src="${esc(challenge.image)}" alt="">` : ""}
         <div><div id="mmeta" class="challenge-meta"></div><p class="desc">${esc(mText(challenge, "excerpt"))}</p>
         <a class="ext" href="${BASE + esc(challenge.path)}" target="_blank" rel="noopener">${L.official}</a></div></div>
-      <div id="mdetail"></div>
+      <div id="mdetail"></div>${nomineeCard(newNominees(NomineeScope.CHALLENGE, NOMINEES.filter(t => t.challenge === challenge.title)))}
       <div class="card"><div class="card-h list-head"><div class="h-line"><h2>${L.teamsTitle}</h2><p id="tsub"></p></div></div>
         <div class="card-c" style="padding-top:0"><div id="list"><div class="pager"><div class="tsearch"><span id="chip"></span><input id="tq" type="search" placeholder="${L.teamSearchPh}"></div><span class="pbtns"></span></div><div id="ttable"></div></div></div></div>`;
+    bindNominees();
     loadChallengeDetail(slug);
     $("tq").addEventListener("input", e => { mounted.q = e.target.value.trim().toLowerCase(); applyTeamFilter(); });
     $("chip").addEventListener("click", () => { mounted.region = ""; applyTeamFilter(); });
@@ -198,14 +223,13 @@ function renderChallenge(slug, pageParam) {
   const { teams, pages } = mounted, page = clamp(pageParam, 1, pages);
   const pageTeams = teams.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const rows = pageTeams.map((t, i) => `<tr class="go" data-href="${teamHref(t)}">
-    <td class="num">${(page - 1) * PAGE_SIZE + i + 1}</td><td><div class="tname">${avatar(t)}<a class="name" href="${teamHref(t)}">${esc(t.name)}</a></div></td>
-    <td title="${esc(L.clickRegionHint)}"><span class="rgn" data-region="${esc(t.region)}">${esc(t.region)}</span></td><td class="num">${t.members ?? "-"}</td>
-    <td class="num">${cell(L.teamPage, BASE + t.path)}</td><td class="num">${cell(L.demo, t.demoLink)}</td><td class="num">${cell(L.project, t.projectLink)}</td><td class="num">${cell("GitHub", t.sourceLink)}</td></tr>`).join("") + (teams.length ? "" : `<tr><td class="empty-row" colspan="8">${mounted.all.length ? L.noTeamMatch : L.noTeams}</td></tr>`) + blankRows(Math.max(pageTeams.length, 1), 8);
+    <td class="num">${(page - 1) * PAGE_SIZE + i + 1}</td><td><div class="tname">${avatar(t)}<a class="name" href="${teamHref(t)}">${esc(t.name)}</a>${tierMark(t)}</div></td>
+    <td title="${esc(L.clickRegionHint)}"><span class="rgn" data-region="${esc(t.region)}">${esc(t.region)}</span></td><td title="${esc(t.projectName)}">${t.projectName ? esc(t.projectName) : `<span class="no">-</span>`}</td><td class="num">${t.members ?? "-"}</td></tr>`).join("") + (teams.length ? "" : `<tr><td class="empty-row" colspan="${CHALLENGE_TEAM_COLS}">${mounted.all.length ? L.noTeamMatch : L.noTeams}</td></tr>`) + blankRows(Math.max(pageTeams.length, 1), CHALLENGE_TEAM_COLS);
   $("tsub").textContent = `(${L.teamListSub(n(teams.length), PAGE_SIZE)})`;
   $("list").querySelector(".pbtns").innerHTML = pagerButtons(page, pages);
   $("ttable").innerHTML = `<div class="tscroll"><table>
-    <colgroup><col style="width:64px"><col><col style="width:18%"><col style="width:110px"><col style="width:128px"><col style="width:128px"><col style="width:128px"><col style="width:128px"></colgroup>
-    <thead><tr><th class="num">${L.no}</th><th>${L.team}</th><th>${L.region}</th><th class="num">${L.members}</th><th class="num">${L.teamPage}</th><th class="num">${L.demo}</th><th class="num">${L.project}</th><th class="num">${L.source}</th></tr></thead>
+    <colgroup><col style="width:64px"><col><col style="width:14%"><col style="width:30%"><col style="width:120px"></colgroup>
+    <thead><tr><th class="num">${L.no}</th><th>${L.team}</th><th>${L.region}</th><th>${L.projectName}</th><th class="num">${L.members}</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
 // 지역/검색어 필터를 적용하고 1페이지부터 다시 그린다 (입력할 때마다 기록이 쌓이지 않도록 replaceState)
@@ -288,7 +312,7 @@ function renderTeam(slug, scope, parentSlug) {
   const zoomCard = (title, url, frame) => `<div class="card team-sec zoomable"><div class="card-h zoom-h"><h2>${title}</h2><div class="zoom-acts"><a class="zoom-btn" href="${esc(url)}" target="_blank" rel="noopener" title="${L.openNew}" aria-label="${L.openNew}">${OutIcon}</a><button type="button" class="zoom-btn" title="${L.zoom}" aria-label="${L.zoom}"><span class="z-in">${ZoomIcon.IN}</span><span class="z-out">${ZoomIcon.OUT}</span></button></div></div><div class="card-c">${frame}</div></div>`;
   const demo = ytId ? zoomCard(L.demo, t.demoLink, `<div class="demo-frame"><iframe src="https://www.youtube-nocookie.com/embed/${ytId}" title="${esc(t.name)} ${L.demo}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`) : "";
   const project = t.projectEmbed ? zoomCard(L.project, t.projectLink, `<div class="demo-frame site"><iframe src="${esc(t.projectLink)}" title="${esc(t.name)} ${L.project}" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerpolicy="no-referrer"></iframe></div>`) : "";
-  app.innerHTML = `<a class="back" href="${challenge ? challengeHref(challenge.slug) : `/${CHALLENGES_PATH}`}">← ${esc(challengeText)}</a><h1>${esc(t.name)}</h1>
+  app.innerHTML = `<a class="back" href="${challenge ? challengeHref(challenge.slug) : `/${CHALLENGES_PATH}`}">← ${esc(challengeText)}</a><div class="team-title"><h1>${esc(t.name)}</h1>${tierMark(t, true)}</div>
     <div class="team-layout"><div class="team-main"><div class="grid">${cards}</div>
     <div class="card team-sec team-links"><div class="card-h"><h2>${L.linksTitle}</h2></div><div class="card-c link-grid">${links}</div></div>
     <div class="card team-sec"><div class="card-h"><h2>${L.introTitle}</h2></div><div class="card-c" id="intro" data-slug="${esc(slug)}"></div></div>${demo}${project}</div>
@@ -494,17 +518,17 @@ function renderRegionList() {
 }
 
 const REGION_OPEN_MAX = 100;  // 제출 팀이 이 수 이하인 지역은 챌린지 목록을 처음부터 펼친다
-const teamRow = (t, i) => `<tr class="go" data-href="${teamHref(t, TeamScope.REGION)}"><td class="num">${i + 1}</td><td><div class="tname">${avatar(t)}<a class="name" href="${teamHref(t, TeamScope.REGION)}">${esc(t.name)}</a></div></td>
-  <td class="num">${t.members ?? "-"}</td><td class="num">${cell(L.teamPage, BASE + t.path)}</td><td class="num">${cell(L.demo, t.demoLink)}</td><td class="num">${cell(L.project, t.projectLink)}</td><td class="num">${cell("GitHub", t.sourceLink)}</td></tr>`;
-const CHALLENGE_COLS = 7;
+const teamRow = (t, i) => `<tr class="go" data-href="${teamHref(t, TeamScope.REGION)}"><td class="num">${i + 1}</td><td><div class="tname">${avatar(t)}<a class="name" href="${teamHref(t, TeamScope.REGION)}">${esc(t.name)}</a>${tierMark(t)}</div></td>
+  <td title="${esc(t.projectName)}">${t.projectName ? esc(t.projectName) : `<span class="no">-</span>`}</td><td class="num">${t.members ?? "-"}</td></tr>`;
+const CHALLENGE_COLS = 4;
 const fillChallenge = (d, page = 1) => {  // 표는 처음 펼칠 때 한 번만 그리고, 이후엔 페이지/검색이 바뀔 때만 다시 그린다 (팀이 수천 개인 지역 대비)
   const tw = d.querySelector(".tw");
   if (!d.dataset.filled) {
     d.dataset.filled = "1";
     const searchable = regionTeams.get(d.dataset.title).length > PAGE_SIZE;  // 페이지가 1개뿐이면 검색/페이저 바를 만들지 않는다
     tw.innerHTML = `${searchable ? `<div class="tbar"><input type="search" class="mq" placeholder="${L.challengeSearchPh}" aria-label="${L.challengeSearchPh}"><span class="pg"></span></div>` : ""}
-      <table><colgroup><col style="width:64px"><col><col style="width:110px"><col style="width:128px"><col style="width:128px"><col style="width:128px"><col style="width:128px"></colgroup>
-      <thead><tr><th class="num">${L.no}</th><th>${L.team}</th><th class="num">${L.members}</th><th class="num">${L.teamPage}</th><th class="num">${L.demo}</th><th class="num">${L.project}</th><th class="num">${L.source}</th></tr></thead><tbody></tbody></table>`;
+      <table><colgroup><col style="width:64px"><col><col style="width:35%"><col style="width:120px"></colgroup>
+      <thead><tr><th class="num">${L.no}</th><th>${L.team}</th><th>${L.projectName}</th><th class="num">${L.members}</th></tr></thead><tbody></tbody></table>`;
     tw.querySelector(".mq")?.addEventListener("input", e => { d._q = e.target.value.trim().toLowerCase(); fillChallenge(d, 1); scrollToTop(d); });
   }
   const q = d._q || "";
@@ -563,8 +587,9 @@ function renderRegion(name) {
       ${c ? `<a class="badge badge-lk" href="${BASE + esc(c.path)}" target="_blank" rel="noopener">${L.official}</a>` : ""}<span class="badge">${L.badge(n(ts.length), n(ts.reduce((a, t) => a + (t.members || 0), 0)))}</span></summary><div class="tw"></div></details>`;
   }).join("");
   app.innerHTML = `<a class="back" href="/regions">${L.regionBack}</a><h1>${esc(region.name)}</h1><p class="lead">${esc(region.country)}</p>
-    <div class="grid">${cards}</div><div class="sec-h"><h2 class="sec">${L.regionChallengesTitle}</h2>${teams.length ? `<span><button class="more" data-all="1">${L.expandAll}</button><button class="more" data-all="0">${L.collapseAll}</button></span>` : ""}</div>
+    <div class="grid">${cards}</div>${nomineeCard(newNominees(NomineeScope.REGION, NOMINEES.filter(t => t.region === region.name)))}<div class="sec-h"><h2 class="sec">${L.regionChallengesTitle}</h2>${teams.length ? `<span><button class="more" data-all="1">${L.expandAll}</button><button class="more" data-all="0">${L.collapseAll}</button></span>` : ""}</div>
     ${teams.length ? challenges : `<div class="empty">${L.noRegionTeams}</div>`}`;
+  bindNominees();
   app.querySelectorAll("button[data-all]").forEach(b => b.addEventListener("click", () => app.querySelectorAll("details").forEach(d => setOpen(d, b.dataset.all === "1"))));
   app.querySelectorAll("details").forEach(d => {
     if (d.open) fillChallenge(d);
@@ -577,6 +602,78 @@ function renderRegion(name) {
     });
     d.querySelector("summary").addEventListener("click", e => { e.preventDefault(); setOpen(d, d.classList.contains("shut") || !d.open); });
   });
+}
+
+/* ---------- 어워드 ---------- */
+const EmojiRank = Object.freeze({ ONLY: 0, PREFIX: 1, NONE: 2 });  // 이름이 이모지뿐인 팀 -> 이모지로 시작하는 팀 -> 나머지
+const emojiRank = name => /^[\p{Extended_Pictographic}\s]+$/u.test(name) ? EmojiRank.ONLY : /^\p{Extended_Pictographic}/u.test(name) ? EmojiRank.PREFIX : EmojiRank.NONE;
+const NOMINEES = T.filter(t => t.nominee).sort((a, b) => emojiRank(a.name) - emojiRank(b.name) || a.name.localeCompare(b.name));  // Global Nominees (이모지 팀이 먼저, 그다음 이름순)
+// Global Nominees 목록: 어워드 탭, 지역 페이지, 챌린지 페이지가 같은 카드(제목·검색·페이저·고정 막대)를 쓴다.
+// scope 는 어느 페이지의 목록인지를 뜻하고, 그 페이지가 이미 고정한 열(지역 페이지의 지역, 챌린지 페이지의 챌린지)은 숨긴다.
+const NomineeScope = Object.freeze({ ALL: "all", REGION: "region", CHALLENGE: "challenge" });
+// challenge: 필터로 건 챌린지의 원문 title, region: 필터로 건 지역 이름 ("" 이면 전체)
+const newNominees = (scope, list) => ({ scope, list, page: 1, q: "", challenge: "", region: "" });
+const awardsNominees = newNominees(NomineeScope.ALL, NOMINEES);  // 어워드 탭은 검색어·페이지를 다시 들어와도 유지한다
+let nom = awardsNominees;  // 지금 화면의 목록 상태 (한 화면에 하나)
+const nomChallengeText = t => CH_BY_TITLE.has(t.challenge) ? mText(CH_BY_TITLE.get(t.challenge), "title") : t.challenge;
+// 카드 틀만 만든다. 화면에 붙인 뒤 bindNominees() 로 내용을 채운다. 목록이 비면 아무것도 그리지 않는다.
+function nomineeCard(state, officialLink = false) {
+  nom = state;
+  if (!state.list.length) return "";
+  return `<div class="card nom"><div class="card-h list-head"><div class="h-line"><h2>${L.nomineesTitle}</h2><p id="nom-sub"></p></div>${officialLink ? `<a class="ext" href="${NOMINEES_URL}" target="_blank" rel="noopener">${L.officialAward}</a>` : ""}</div>
+    <div class="card-c" style="padding-top:0"><div id="nomlist"><div class="pager"><div class="tsearch"><span id="nom-chip"></span><input id="nom-q" type="search" placeholder="${L.nomineesSearchPh}" value="${esc(state.q)}"></div><span class="pbtns"></span></div><div id="nom-table"></div></div></div></div>`;
+}
+function bindNominees() {
+  const box = $("nomlist");
+  if (!box) return;
+  const card = box.closest(".card");
+  $("nom-q").addEventListener("input", e => { nom.q = e.target.value.trim().toLowerCase(); nom.page = 1; drawNominees(); scrollToTop(card); });
+  box.addEventListener("click", e => {
+    const f = e.target.closest("[data-challenge], [data-region]");
+    if (f) { Object.assign(nom, f.dataset.challenge !== undefined ? { challenge: f.dataset.challenge } : { region: f.dataset.region }, { page: 1 }); drawNominees(); scrollToTop(card); return; }
+    const chip = e.target.closest("#nom-chip button");
+    if (chip) { Object.assign(nom, { [chip.dataset.clear]: "", page: 1 }); drawNominees(); return; }
+    const b = e.target.closest("button[data-p]");
+    if (b && !b.disabled) { nom.page = +b.dataset.p; drawNominees(); scrollToTop(card); }
+  });
+  drawNominees();
+}
+function drawNominees() {
+  const showChallenge = nom.scope !== NomineeScope.CHALLENGE, showRegion = nom.scope !== NomineeScope.REGION;
+  const cols = 4 + showChallenge + showRegion;
+  const rows = nom.list.filter(t => (!nom.challenge || t.challenge === nom.challenge) && (!nom.region || t.region === nom.region)
+    && (!nom.q || `${t.name} ${t.region} ${t.country} ${t.challenge} ${nomChallengeText(t)}`.toLowerCase().includes(nom.q)));
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const page = nom.page = clamp(nom.page, 1, pages);
+  const start = (page - 1) * PAGE_SIZE, shown = rows.slice(start, start + PAGE_SIZE);
+  const chosen = CH_BY_TITLE.get(nom.challenge);
+  $("nom-chip").innerHTML = (nom.challenge ? `<button class="chip" type="button" data-clear="challenge" title="${L.clearChallenge}">${L.challenge}: ${esc(chosen ? mText(chosen, "title") : nom.challenge)} ✕</button>` : "")
+    + (nom.region ? `<button class="chip" type="button" data-clear="region" title="${L.clearRegion}">${L.region}: ${esc(nom.region)} ✕</button>` : "");
+  $("nom-q").style.paddingLeft = nom.challenge || nom.region ? `${$("nom-chip").offsetWidth + 14}px` : "";
+  $("nom-sub").textContent = `(${L.teamListSub(n(rows.length), PAGE_SIZE)})`;
+  $("nomlist").querySelector(".pbtns").innerHTML = pages > 1 ? pagerButtons(page, pages) : "";
+  const href = t => teamHref(t, nom.scope === NomineeScope.REGION ? TeamScope.REGION : TeamScope.CHALLENGE);
+  $("nom-table").innerHTML = `<div class="tscroll"><table>
+    <colgroup><col style="width:64px"><col>${showChallenge ? `<col style="width:28%">` : ""}${showRegion ? `<col style="width:14%">` : ""}<col style="width:${showChallenge && showRegion ? 24 : 32}%"><col style="width:120px"></colgroup>
+    <thead><tr><th class="num">${L.no}</th><th>${L.team}</th>${showChallenge ? `<th>${L.challenge}</th>` : ""}${showRegion ? `<th>${L.region}</th>` : ""}<th>${L.projectName}</th><th class="num">${L.members}</th></tr></thead>
+    <tbody>${shown.map((t, i) => `<tr class="go" data-href="${href(t)}"><td class="num">${start + i + 1}</td><td><div class="tname">${avatar(t)}<a class="name" href="${href(t)}">${esc(t.name)}</a></div></td>
+      ${showChallenge ? `<td title="${esc(L.clickChallengeHint)}"><span class="rgn" data-challenge="${esc(t.challenge)}">${esc(nomChallengeText(t))}</span></td>` : ""}${showRegion ? `<td title="${esc(L.clickRegionHint)}"><span class="rgn" data-region="${esc(t.region)}">${esc(t.region)}</span></td>` : ""}<td title="${esc(t.projectName)}">${t.projectName ? esc(t.projectName) : `<span class="no">-</span>`}</td>
+      <td class="num">${t.members ?? "-"}</td></tr>`).join("")}
+    ${rows.length ? "" : `<tr><td class="empty-row" colspan="${cols}">${L.noTeamMatch}</td></tr>`}${nom.list.length > PAGE_SIZE ? blankRows(Math.max(shown.length, 1), cols) : ""}</tbody></table></div>`;
+}
+function scheduleCard() {
+  const today = new Date().toLocaleDateString("sv");  // 현지 날짜 YYYY-MM-DD
+  const items = AWARD_SCHEDULE.filter(e => e.date >= today);
+  if (!items.length) return "";
+  const fmt = new Intl.DateTimeFormat(lang === Lang.KO ? "ko-KR" : "en-US", { year: "numeric", month: "long", day: "numeric" });
+  return `<div class="card schedule"><div class="card-h"><h2>${L.scheduleTitle}</h2></div><div class="card-c"><ul>${items.map(e =>
+    `<li><time datetime="${e.date}">${fmt.format(new Date(`${e.date}T00:00`))}</time><span>${esc(e.label())}</span></li>`).join("")}</ul></div></div>`;
+}
+function renderAwards() {
+  mounted = null;
+  setView(Nav.AWARDS, L.navAwards);
+  app.innerHTML = `<h1>${L.navAwards}</h1><p class="lead">${L.nomineesLead(n(NOMINEES.length))}</p>${scheduleCard()}${nomineeCard(awardsNominees, true)}`;
+  bindNominees();
 }
 
 /* ---------- 소개 ---------- */
@@ -602,6 +699,7 @@ let lastView = "";
 function route() {
   syncZoomLock();  // 확대한 채 다른 화면으로 가면 카드가 사라지므로 스크롤 잠금도 푼다
   let [, kind, slug, p, team] = location.pathname.split("/").map(decodeURIComponent);
+  if (!kind) { kind = AWARDS_PATH; history.replaceState(null, "", `/${AWARDS_PATH}`); }  // 첫 진입(/)은 어워드로 시작한다
   if (kind === "mission" && slug) { kind = CHALLENGES_PATH; history.replaceState(null, "", challengeHref(slug, p)); }  // 예전 /mission/ 주소
   // 들어온 목록이 없는 /teams/<팀> (예전 주소)은 그 팀의 챌린지 목록 아래 주소로 옮긴다
   const legacyTeam = kind === TEAMS_PATH && slug && TEAM_BY_SLUG.get(slug);
@@ -615,6 +713,7 @@ function route() {
     if (toTeam) renderTeam(team, kind, slug);
     else if (kind === CHALLENGES_PATH && slug) renderChallenge(slug, parseInt(p, 10) || 1);
     else if (kind === CHALLENGES_PATH) { mounted = null; renderChallengeList(); }
+    else if (kind === AWARDS_PATH) renderAwards();
     else if (kind === TEAMS_PATH && slug) renderTeam(slug);
     else if (kind === "about") renderAbout();
     else if (kind === "license") renderLicense();
@@ -636,7 +735,7 @@ document.addEventListener("click", e => {
   const a = e.target.closest("a[href^='/']");
   if (a && !a.target && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); go(a.getAttribute("href")); return; }
   const row = e.target.closest("[data-href]");
-  if (row && !e.target.closest("a, button, [data-region]") && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { go(row.dataset.href); return; }
+  if (row && !e.target.closest("a, button, [data-region], [data-challenge]") && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { go(row.dataset.href); return; }
   const b = e.target.closest("#list button[data-p]");
   if (b && !b.disabled) { go(challengeHref(mounted.slug, b.dataset.p)); scrollToTop($("list").closest(".card")); }
 });

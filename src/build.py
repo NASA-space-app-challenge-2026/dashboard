@@ -7,12 +7,13 @@ from html import unescape
 from pathlib import Path
 from crawl import BASE, CACHE, ROOT, is_submitted, stage_challenges
 from stamp import stamp
-from extract_project import extract as extract_project, extract_challenge, extract_members, sanitize
+from extract_project import extract as extract_project, extract_challenge, extract_members, extract_project_name, sanitize
 
 OVERRIDES = json.loads((Path(__file__).parent / "source_overrides.json").read_text())
 GITHUB_WEB = json.loads((Path(__file__).parent / "github_web.json").read_text())  # resolve_github_web.py 결과
 EMBEDDABLE = set(json.loads((Path(__file__).parent / "embeddable.json").read_text())) if (Path(__file__).parent / "embeddable.json").exists() else set()  # check_embeddable.py 결과
 VIRTUAL = "Virtual"
+NOMINEES = CACHE / "nominees.json"  # crawl_nominees.py 결과 (Global Nominees 팀 경로)
 EXTRACTED = CACHE / "extracted.json"  # extract_html.py 결과 (팀 소개 글·이미지, 챌린지 이미지)
 TEAM_DIR = ROOT / "data" / "teams"  # 팀 페이지를 열 때 하나씩 불러오는 팀별 소개 JSON
 TEAM_KO_DIR = Path(__file__).parent / "translations" / "teams_ko"  # 미리 번역해 둔 팀 소개: <슬러그>.<필드>.<확장자>
@@ -31,7 +32,7 @@ def project_of(slug):
     if not page.exists():
         return {}
     html = page.read_text()
-    return {**(extract_project(html) or {}), "members": extract_members(html)}
+    return {**(extract_project(html) or {}), "members": extract_members(html), "projectName": extract_project_name(html)}
 
 
 def team_ko(slug):
@@ -44,7 +45,8 @@ def team_ko(slug):
 
 
 def write_team_details(rows, teams):
-    """data/teams/<슬러그>.json = {description, image[, summary, details, dataRefs, projectRefs, members, ko]}. 내용이 하나도 없는 팀은 파일을 만들지 않는다."""
+    """data/teams/<슬러그>.json = {description, image[, summary, details, dataRefs, projectRefs, members, ko]}. 내용이 하나도 없는 팀은 파일을 만들지 않는다.
+    (개수, {슬러그: 프로젝트 이름}) 을 돌려준다. 프로젝트 이름은 목록에 쓰므로 팀별 JSON 이 아니라 teams.js 에 넣는다."""
     shutil.rmtree(TEAM_DIR, ignore_errors=True)
     TEAM_DIR.mkdir(parents=True)
     slugs = [slug_of(r["path"]) for r in rows if teams.get(slug_of(r["path"]))]
@@ -55,6 +57,7 @@ def write_team_details(rows, teams):
             if i % 1000 == 0 or i == len(slugs):
                 print(f"[프로젝트 추출] {i / len(slugs) * 100:5.1f}% ({i}/{len(slugs)})", flush=True)
     count = 0
+    names = {slug: p.pop("projectName", None) for slug, p in projects.items()}
     for slug in slugs:
         e = teams[slug]
         d = {"description": e["description"], "image": e["image"]["url"] if e["image"] else None, **projects[slug]}
@@ -63,7 +66,7 @@ def write_team_details(rows, teams):
                 d["ko"] = ko
             (TEAM_DIR / f"{slug}.json").write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")))
             count += 1
-    return count
+    return count, names
 
 
 def plain(html):
@@ -136,6 +139,7 @@ def main():
             teams[e["node"]["id"]] = e["node"]
 
     challenges = stage_challenges(list(teams.values()))
+    nominees = {r["path"] for r in json.loads(NOMINEES.read_text())} if NOMINEES.exists() else set()
     region_all, region_sub, rows = Counter(), Counter(), []
     for n in teams.values():
         loc = n["locationDetails"] or {}
@@ -162,6 +166,7 @@ def main():
             "demoLink": demo, "projectLink": project,
             "sourceLink": f"https://github.com/{src}" if src else None,
             **({"projectEmbed": True} if project in EMBEDDABLE else {}),  # iframe 으로 열리는 주소만 표시
+            **({"nominee": True} if rel in nominees else {}),  # Global Nominees 팀만 표시
         })
 
     extracted = json.loads(EXTRACTED.read_text()) if EXTRACTED.exists() else {"teams": {}, "challenges": {}}
@@ -171,6 +176,11 @@ def main():
     for c in challenges.values():
         img = extracted["challenges"].get(c["slug"], {}).get("image")
         c["image"] = img["url"] if img else None
+
+    detailed, names = write_team_details(rows, extracted["teams"])
+    for r in rows:
+        if names.get(slug_of(r["path"])):
+            r["projectName"] = names[slug_of(r["path"])]
 
     data = {
         "generatedAt": date.today().isoformat(),
@@ -182,7 +192,6 @@ def main():
     }
     out = ROOT / "data" / "teams.js"
     out.write_text("window.DATA = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";\n")
-    detailed = write_team_details(rows, extracted["teams"])
     challenges = write_challenge_details(challenges)
     missing = sum(r["members"] is None for r in rows)
     stamp()  # teams.js 가 바뀌었으니 index.html 의 해시도 갱신

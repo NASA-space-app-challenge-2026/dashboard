@@ -102,6 +102,15 @@ def extract(page):
             "dataRefs": references(raw, cs, "dataReferences"), "projectRefs": references(raw, cs, "projectReferences")}
 
 
+PROJECT_NAME = re.compile(r'"__typename":"Project","id":"[^"]*","name":"((?:[^"\\]|\\.)*)"')
+
+
+def extract_project_name(page):
+    """팀 페이지의 프로젝트 이름. 프로젝트 객체가 없거나 이름이 비어 있으면 None."""
+    m = PROJECT_NAME.search(stream(page).decode())
+    return (json.loads(f'"{m[1]}"').strip() or None) if m else None
+
+
 def extract_members(page):
     """팀 페이지의 팀원 목록 [{name, country, avatar, owner}]. 순서는 원본을 따르고, 아바타나 축소본(HEIC 원본 등)이 없으면 avatar 는 None."""
     text = stream(page).decode()
