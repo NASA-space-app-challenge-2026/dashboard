@@ -106,19 +106,21 @@ const challengeHref = (slug, page) => `/${CHALLENGES_PATH}/${encodeURIComponent(
 const TEAMS_PATH = "teams";
 const AWARDS_PATH = "awards";
 const NOMINEES_URL = `${BASE}/2026/awards/global-nominees/`;
-// 팀 페이지는 들어온 목록을 상위 경로로 구분한다 (/challenges/<챌린지>/teams/<팀>, /regions/<지역>/teams/<팀>). 이전/다음 팀과 목록 버튼이 이 목록을 따른다.
-const TeamScope = Object.freeze({ CHALLENGE: CHALLENGES_PATH, REGION: "regions" });
-// 상위 목록을 정하지 못하면(챌린지 정보가 없는 팀) 예전 주소 /teams/<팀> 으로 둔다
-const teamHref = (t, scope = TeamScope.CHALLENGE) => {
-  const parent = scope === TeamScope.REGION ? regionSlug(t.region) : CH_BY_TITLE.get(t.challenge)?.slug;
+// 팀 페이지는 들어온 목록을 상위 경로로 구분한다 (/challenges/<챌린지>/teams/<팀>, /regions/<지역>/teams/<팀>, /awards/teams/<팀>). 이전/다음 팀과 목록 버튼이 이 목록을 따른다.
+const TeamScope = Object.freeze({ CHALLENGE: CHALLENGES_PATH, REGION: "regions", AWARDS: AWARDS_PATH });
+// 상위 목록을 정하지 못하면(챌린지 정보가 없는 팀) 예전 주소 /teams/<팀> 으로 둔다. search 는 목록을 좁히는 쿼리(nomSearch)다.
+const teamHref = (t, scope = TeamScope.CHALLENGE, search = "") => {
   const team = encodeURIComponent(teamSlug(t));
-  return parent ? `/${scope}/${encodeURIComponent(parent)}/${TEAMS_PATH}/${team}` : `/${TEAMS_PATH}/${team}`;
+  if (scope === TeamScope.AWARDS) return `/${AWARDS_PATH}/${TEAMS_PATH}/${team}${search}`;  // 어워드 탭은 상위 조각 없이 쿼리(a=)로 단계 목록을 고른다
+  const parent = scope === TeamScope.REGION ? regionSlug(t.region) : CH_BY_TITLE.get(t.challenge)?.slug;
+  return (parent ? `/${scope}/${encodeURIComponent(parent)}/${TEAMS_PATH}/${team}` : `/${TEAMS_PATH}/${team}`) + search;
 };
 // 팀 프로필 원형 이미지. 이미지가 없거나 불러오는 중이면 사람 모양 더미를 보여 준다
 const avatar = t => `<span class="avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M0 24c0-6 5-10 12-10s12 4 12 10z"/></svg>${t.image ? `<img src="${esc(t.image)}" alt="" width="28" height="28" loading="lazy" decoding="async">` : ""}</span>`;
 
 // 글로벌 어워드 단계 표시: 위계가 높을수록 점이 늘고 색이 진해진다. Finalist·Winner는 단계와 라벨만 추가하면 된다.
 const AwardTier = Object.freeze({ NOMINEE: "nominee" });
+const AWARD_TIER_PARAM = Object.freeze({ [AwardTier.NOMINEE]: "n" });  // 팀 페이지 주소 쿼리(a=)에 쓰는 단계의 짧은 코드
 const AWARD_TIERS = [AwardTier.NOMINEE];  // 낮은 단계 → 높은 단계 순서 (점 개수 = 순서 + 1)
 const teamTier = t => t.nominee ? AwardTier.NOMINEE : null;
 const tierLabel = { [AwardTier.NOMINEE]: () => L.tierNominee };
@@ -216,7 +218,7 @@ function renderChallenge(slug, pageParam) {
       <div class="challenge-intro">${challenge.image ? `<img class="challenge-img" src="${esc(challenge.image)}" alt="">` : ""}
         <div><div id="mmeta" class="challenge-meta"></div><p class="desc">${esc(mText(challenge, "excerpt"))}</p>
         <a class="ext" href="${BASE + esc(challenge.path)}" target="_blank" rel="noopener">${L.official}</a></div></div>
-      <div id="mdetail"></div>${nomineeCard(newNominees(NomineeScope.CHALLENGE, NOMINEES.filter(t => t.challenge === challenge.title)))}
+      <div id="mdetail"></div>${nomineeCard(newNominees(NomineeScope.CHALLENGE, challengeNominees(challenge.title)))}
       <div class="card"><div class="card-h list-head"><div class="h-line"><h2>${L.teamsTitle}</h2><p id="tsub"></p></div></div>
         <div class="card-c" style="padding-top:0"><div id="list"><div class="pager"><div class="tsearch"><span id="chip"></span><input id="tq" type="search" placeholder="${L.teamSearchPh}"></div><span class="pbtns"></span></div><div id="ttable"></div></div></div></div>`;
     bindNominees();
@@ -280,19 +282,29 @@ const PagerIcon = Object.freeze({
   LIST: svg('<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>'),
   NEXT: svg('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'),
 });
-// 팀 페이지로 들어온 목록: { scope, teams(목록 화면과 같은 순서), listHref(i): i번째 팀이 보이는 목록 주소 }. 없는 챌린지/지역이면 null.
-function teamScope(scope, parentSlug) {
+// 팀 페이지로 들어온 목록: { scope, teams(목록 화면과 같은 순서), search(이전/다음 팀 주소에 이어 붙일 쿼리), listHref(i): i번째 팀이 보이는 목록 주소 }. 없는 챌린지/지역이면 null.
+// Global Nominees 표에서 들어왔으면(쿼리 a=n) 그 표에 걸었던 검색·필터 결과만 돈다. 어워드 경로에 a= 가 없으면 수상팀 전체를 돈다.
+function teamScope(scope, parentSlug, params) {
+  const fromNominees = params.get(NomParam.TIER) === AWARD_TIER_PARAM[AwardTier.NOMINEE];
+  const nominees = (nomScope, list) => {
+    const state = { scope: nomScope, list, q: params.get(NomParam.Q) || "", challenge: challengeFromParam(params.get(NomParam.CHALLENGE) || ""), region: regionFromParam(params.get(NomParam.REGION) || "") };
+    return { scope, teams: nomineeRows(state), search: nomSearch(state, fromNominees) };
+  };
+  // 수상팀 전체: 윗 단계(finalist, winner)는 nominee 중에서 나오므로 nominee 목록이 곧 수상팀 전체다
+  if (scope === TeamScope.AWARDS) return { ...nominees(NomineeScope.ALL, NOMINEES), listHref: () => `/${AWARDS_PATH}` };
   if (scope === TeamScope.CHALLENGE) {
     const c = D.challenges.find(c => c.slug === parentSlug);
-    return c && { scope, teams: challengeTeams(c.title), listHref: i => { const page = Math.floor(i / PAGE_SIZE) + 1; return challengeHref(c.slug, page > 1 ? page : 0); } };
+    return c && (fromNominees ? { ...nominees(NomineeScope.CHALLENGE, challengeNominees(c.title)), listHref: () => challengeHref(c.slug) }
+      : { scope, teams: challengeTeams(c.title), search: "", listHref: i => { const page = Math.floor(i / PAGE_SIZE) + 1; return challengeHref(c.slug, page > 1 ? page : 0); } });
   }
   const r = REG.find(r => r.slug === regionSlug(parentSlug));
-  return r && { scope, teams: regionGroups(r.name).flatMap(([, ts]) => ts), listHref: () => `/regions/${encodeURIComponent(r.slug)}` };
+  const listHref = () => `/regions/${encodeURIComponent(r.slug)}`;
+  return r && (fromNominees ? { ...nominees(NomineeScope.REGION, regionNominees(r.name)), listHref } : { scope, teams: regionGroups(r.name).flatMap(([, ts]) => ts), search: "", listHref });
 }
 // 이전 팀 · 목록 · 다음 팀. 넓은 화면은 오른쪽 열의 맨 아래 카드(side), 좁은 화면은 화면 아래 가운데에 떠 있는 막대(dock)로 보여 준다.
 const teamPager = (ctx, i, cls) => {
   const step = (t, icon, label, dir) => t
-    ? `<a class="${dir}" href="${teamHref(t, ctx.scope)}" title="${esc(t.name)}">${icon}<span>${label}</span></a>`
+    ? `<a class="${dir}" href="${esc(teamHref(t, ctx.scope, ctx.search))}" title="${esc(t.name)}">${icon}<span>${label}</span></a>`
     : `<span class="${dir} off" aria-disabled="true">${icon}<span>${label}</span></span>`;
   return `<div class="team-pager ${cls}" role="navigation" aria-label="${L.teamPager}">${step(ctx.teams[i - 1], PagerIcon.PREV, L.prevTeam, "prev")}<a class="list" href="${ctx.listHref(i)}" title="${L.teamList}" aria-label="${L.teamList} (${n(i + 1)} / ${n(ctx.teams.length)})">${PagerIcon.LIST}<span>${n(i + 1)} / ${n(ctx.teams.length)}</span></a>${step(ctx.teams[i + 1], PagerIcon.NEXT, L.nextTeam, "next")}</div>`;
 };
@@ -300,12 +312,12 @@ let pagerCtx = null;  // 지금 그린 팀 페이지의 목록 (숫자 키로 n�
 function renderTeam(slug, scope, parentSlug) {
   mounted = null;
   const t = TEAM_BY_SLUG.get(slug);
-  const ctx = scope ? teamScope(scope, parentSlug) : null;
+  const ctx = scope ? teamScope(scope, parentSlug, new URLSearchParams(location.search)) : null;
   const at = ctx ? ctx.teams.indexOf(t) : -1;
   pagerCtx = ctx;
   if (!t || (scope && at < 0)) { setView(Nav.CHALLENGES, L.team); app.innerHTML = `<a class="back" href="/${CHALLENGES_PATH}">${L.back}</a><div class="empty">${L.teamNotFound}</div>`; return; }
   const challenge = CH_BY_TITLE.get(t.challenge);
-  setView(scope === TeamScope.REGION ? Nav.REGIONS : Nav.CHALLENGES, t.name);
+  setView(scope === TeamScope.REGION ? Nav.REGIONS : scope === TeamScope.AWARDS ? Nav.AWARDS : Nav.CHALLENGES, t.name);
   const challengeText = challenge ? mText(challenge, "title") : t.challenge;
   const regionLk = REG.some(r => r.name === t.region) ? `<a href="/regions/${encodeURIComponent(regionSlug(t.region))}">${esc(t.region)}</a>` : esc(t.region);
   const cards = [
@@ -667,7 +679,7 @@ function renderRegion(name) {
       ${c ? `<a class="badge badge-lk" href="${BASE + esc(c.path)}" target="_blank" rel="noopener">${L.official}</a>` : ""}<span class="badge">${L.badge(n(ts.length), n(ts.reduce((a, t) => a + (t.members || 0), 0)))}</span></summary><div class="tw"></div></details>`;
   }).join("");
   app.innerHTML = `<a class="back" href="/regions">${L.regionBack}</a><h1>${esc(region.name)}</h1><p class="lead">${esc(region.country)}</p>
-    <div class="grid">${cards}</div>${nomineeCard(newNominees(NomineeScope.REGION, NOMINEES.filter(t => t.region === region.name)))}<div class="sec-h"><h2 class="sec">${L.regionChallengesTitle}</h2>${teams.length ? `<span><button class="more" data-all="1">${L.expandAll}</button><button class="more" data-all="0">${L.collapseAll}</button></span>` : ""}</div>
+    <div class="grid">${cards}</div>${nomineeCard(newNominees(NomineeScope.REGION, regionNominees(region.name)))}<div class="sec-h"><h2 class="sec">${L.regionChallengesTitle}</h2>${teams.length ? `<span><button class="more" data-all="1">${L.expandAll}</button><button class="more" data-all="0">${L.collapseAll}</button></span>` : ""}</div>
     ${teams.length ? challenges : `<div class="empty">${L.noRegionTeams}</div>`}`;
   bindNominees();
   app.querySelectorAll("button[data-all]").forEach(b => b.addEventListener("click", () => app.querySelectorAll("details").forEach(d => setOpen(d, b.dataset.all === "1"))));
@@ -688,9 +700,31 @@ function renderRegion(name) {
 const EmojiRank = Object.freeze({ ONLY: 0, PREFIX: 1, NONE: 2 });  // 이름이 이모지뿐인 팀 -> 이모지로 시작하는 팀 -> 나머지
 const emojiRank = name => /^[\p{Extended_Pictographic}\s]+$/u.test(name) ? EmojiRank.ONLY : /^\p{Extended_Pictographic}/u.test(name) ? EmojiRank.PREFIX : EmojiRank.NONE;
 const NOMINEES = T.filter(t => t.nominee).sort((a, b) => emojiRank(a.name) - emojiRank(b.name) || a.name.localeCompare(b.name));  // Global Nominees (이모지 팀이 먼저, 그다음 이름순)
+const challengeNominees = title => NOMINEES.filter(t => t.challenge === title);
+const regionNominees = name => NOMINEES.filter(t => t.region === name);
 // Global Nominees 목록: 어워드 탭, 지역 페이지, 챌린지 페이지가 같은 카드(제목·검색·페이저·고정 막대)를 쓴다.
 // scope 는 어느 페이지의 목록인지를 뜻하고, 그 페이지가 이미 고정한 열(지역 페이지의 지역, 챌린지 페이지의 챌린지)은 숨긴다.
 const NomineeScope = Object.freeze({ ALL: "all", REGION: "region", CHALLENGE: "challenge" });
+// 각 nominee 표에서 들어간 팀 페이지의 상위 경로
+const NOMINEE_TEAM_SCOPE = Object.freeze({ [NomineeScope.ALL]: TeamScope.AWARDS, [NomineeScope.REGION]: TeamScope.REGION, [NomineeScope.CHALLENGE]: TeamScope.CHALLENGE });
+// nominee 표에서 들어간 팀 페이지 주소의 쿼리 키. TIER(a=n) 는 nominee 목록임을 표시한다.
+const NomParam = Object.freeze({ TIER: "a", Q: "q", CHALLENGE: "c", REGION: "r" });
+// 쿼리에는 챌린지 제목·지역 이름 대신 데이터 목록(D.challenges, D.regions)의 인덱스를 넣는다. 두 목록은 더 바뀌지 않으므로 번호가 고정된다.
+// 없는 번호면 필터를 걸지 않는다.
+const challengeToParam = title => String(D.challenges.findIndex(c => c.title === title));
+const challengeFromParam = v => (v && D.challenges[v]?.title) || "";
+const regionToParam = name => String(D.regions.findIndex(r => r.name === name));
+const regionFromParam = v => (v && D.regions[v]?.name) || "";
+// 표 상태의 검색·필터를 팀 페이지 주소 쿼리로 옮긴다 (teamScope 가 같은 상태로 되살린다). withTier 가 false 면 a= 를 빼서 어워드 경로의 수상팀 전체를 가리킨다.
+const nomSearch = (s, withTier = true) => {
+  const p = new URLSearchParams(withTier ? { [NomParam.TIER]: AWARD_TIER_PARAM[AwardTier.NOMINEE] } : {});
+  [[NomParam.Q, s.q], [NomParam.CHALLENGE, s.challenge && challengeToParam(s.challenge)], [NomParam.REGION, s.region && regionToParam(s.region)]].forEach(([k, v]) => v && p.set(k, v));
+  const q = p.toString();
+  return q ? `?${q}` : "";
+};
+// 표에 보이는 행 = 목록에서 검색어·챌린지·지역 필터에 맞는 팀
+const nomineeRows = s => s.list.filter(t => (!s.challenge || t.challenge === s.challenge) && (!s.region || t.region === s.region)
+  && (!s.q || `${t.name} ${t.region} ${t.country} ${t.challenge} ${nomChallengeText(t)}`.toLowerCase().includes(s.q)));
 // challenge: 필터로 건 챌린지의 원문 title, region: 필터로 건 지역 이름 ("" 이면 전체)
 const newNominees = (scope, list) => ({ scope, list, page: 1, q: "", challenge: "", region: "" });
 const awardsNominees = newNominees(NomineeScope.ALL, NOMINEES);  // 어워드 탭은 검색어·페이지를 다시 들어와도 유지한다
@@ -721,8 +755,7 @@ function bindNominees() {
 function drawNominees() {
   const showChallenge = nom.scope !== NomineeScope.CHALLENGE, showRegion = nom.scope !== NomineeScope.REGION;
   const cols = 4 + showChallenge + showRegion;
-  const rows = nom.list.filter(t => (!nom.challenge || t.challenge === nom.challenge) && (!nom.region || t.region === nom.region)
-    && (!nom.q || `${t.name} ${t.region} ${t.country} ${t.challenge} ${nomChallengeText(t)}`.toLowerCase().includes(nom.q)));
+  const rows = nomineeRows(nom);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const page = nom.page = clamp(nom.page, 1, pages);
   const start = (page - 1) * PAGE_SIZE, shown = rows.slice(start, start + PAGE_SIZE);
@@ -732,7 +765,7 @@ function drawNominees() {
   $("nom-q").style.paddingLeft = nom.challenge || nom.region ? `${$("nom-chip").offsetWidth + 14}px` : "";
   $("nom-sub").textContent = `(${L.teamListSub(n(rows.length), PAGE_SIZE)})`;
   $("nomlist").querySelector(".pbtns").innerHTML = pages > 1 ? pagerButtons(page, pages) : "";
-  const href = t => teamHref(t, nom.scope === NomineeScope.REGION ? TeamScope.REGION : TeamScope.CHALLENGE);
+  const search = nomSearch(nom), href = t => esc(teamHref(t, NOMINEE_TEAM_SCOPE[nom.scope], search));
   $("nom-table").innerHTML = `<div class="tscroll"><table>
     <colgroup><col style="width:64px"><col>${showChallenge ? `<col style="width:28%">` : ""}${showRegion ? `<col style="width:14%">` : ""}<col style="width:${showChallenge && showRegion ? 24 : 32}%"><col style="width:120px"></colgroup>
     <thead><tr><th class="num">${L.no}</th><th>${L.team}</th>${showChallenge ? `<th>${L.challenge}</th>` : ""}${showRegion ? `<th>${L.region}</th>` : ""}<th>${L.projectName}</th><th class="num">${L.members}</th></tr></thead>
@@ -784,6 +817,7 @@ function route() {
   // 들어온 목록이 없는 /teams/<팀> (예전 주소)은 그 팀의 챌린지 목록 아래 주소로 옮긴다
   const legacyTeam = kind === TEAMS_PATH && slug && TEAM_BY_SLUG.get(slug);
   if (legacyTeam && !teamHref(legacyTeam).startsWith(`/${TEAMS_PATH}/`)) { history.replaceState(null, "", teamHref(legacyTeam)); return route(); }
+  if (kind === AWARDS_PATH && slug === TEAMS_PATH) [slug, p, team] = ["", TEAMS_PATH, p];  // /awards/teams/<팀> 에는 상위 조각이 없다
   if (p !== TEAMS_PATH) team = "";
   const view = `${kind}/${slug}/${team}`;
   const toTeam = team && Object.values(TeamScope).includes(kind);
@@ -854,8 +888,8 @@ const clearPagerDigits = () => { clearTimeout(pagerDigitTimer); pagerDigits = ""
 const goPagerDigits = () => {
   const ctx = app.querySelector(".team-pager") && pagerCtx, i = clamp(parseInt(pagerDigits, 10), 1, ctx?.teams.length ?? 1) - 1;
   clearPagerDigits();
-  const href = ctx && teamHref(ctx.teams[i], ctx.scope);
-  if (href && href !== location.pathname) go(href);
+  const href = ctx && teamHref(ctx.teams[i], ctx.scope, ctx.search);
+  if (href && href !== location.pathname + location.search) go(href);
 };
 document.addEventListener("keydown", e => {
   const dir = PAGER_KEYS[e.key], digit = /^[0-9]$/.test(e.key);
