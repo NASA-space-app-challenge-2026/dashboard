@@ -927,7 +927,7 @@ let lastView = "";
 function route() {
   syncZoomLock();  // 확대한 채 다른 화면으로 가면 카드가 사라지므로 스크롤 잠금도 푼다
   let [, kind, slug, p, team] = location.pathname.split("/").map(decodeURIComponent);
-  if (!kind) { kind = AWARDS_PATH; history.replaceState(null, "", `/${AWARDS_PATH}`); }  // 첫 진입(/)은 어워드로 시작한다
+  if (!kind) { history.replaceState(null, "", document.querySelector("nav a").getAttribute("href")); return route(); }  // / 는 언제나 헤더의 첫 번째 탭으로 간다
   if (kind === "mission" && slug) { kind = CHALLENGES_PATH; history.replaceState(null, "", challengeHref(slug, p)); }  // 예전 /mission/ 주소
   // 들어온 목록이 없는 /teams/<팀> (예전 주소)은 그 팀의 챌린지 목록 아래 주소로 옮긴다
   const legacyTeam = kind === TEAMS_PATH && slug && TEAM_BY_SLUG.get(slug);
