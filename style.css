@@ -400,8 +400,9 @@ html.zoom-lock{overflow:hidden}
 .tsearch{position:relative;flex:none;width:100%;max-width:360px}
 .tsearch input{width:100%}
 .tsearch #chip,.tsearch #nom-chip{position:absolute;left:7px;top:50%;transform:translateY(-50%);max-width:65%;z-index:1}
-#nomlist .tsearch{max-width:520px}#nomlist .tsearch #nom-chip{display:flex;gap:4px;max-width:75%}#nomlist .tsearch #nom-chip button.chip{min-width:0}
-.tsearch button.chip{height:28px;max-width:100%;padding:0 10px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nomlist .tsearch{max-width:520px}#nomlist .tsearch #nom-chip{display:flex;gap:4px;max-width:55%}#nomlist .tsearch #nom-chip button.chip{min-width:0}
+.tsearch button.chip{display:inline-flex;align-items:center;gap:6px;height:28px;max-width:100%;padding:0 10px;font-size:13px;white-space:nowrap}
+.tsearch button.chip .lbl{min-width:0;overflow:hidden;text-overflow:ellipsis}.tsearch button.chip .x{flex:none}
 
 /* global search (Cmd/Ctrl+K) */
 button.gs-open{margin-left:auto;height:34px;padding:0 10px;display:inline-flex;align-items:center;gap:8px;border-radius:calc(var(--radius) - 2px);border:1px solid hsl(var(--border));

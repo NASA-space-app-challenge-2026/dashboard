@@ -245,7 +245,7 @@ function applyTeamFilter() {
   const m = mounted;
   m.teams = m.all.filter(t => (!m.region || t.region === m.region) && (!m.q || `${t.name} ${t.region}`.toLowerCase().includes(m.q)));
   m.pages = Math.max(1, Math.ceil(m.teams.length / PAGE_SIZE));
-  $("chip").innerHTML = m.region ? `<button class="chip" type="button" title="${L.clearRegion}">${L.region}: ${esc(m.region)} ✕</button>` : "";
+  $("chip").innerHTML = m.region ? `<button class="chip" type="button" title="${L.clearRegion}"><span class="lbl">${L.region}: ${esc(m.region)}</span><span class="x">✕</span></button>` : "";
   $("tq").style.paddingLeft = m.region ? `${$("chip").offsetWidth + 14}px` : "";
   history.replaceState(null, "", challengeHref(m.slug, 1));
   renderChallenge(m.slug, 1);
@@ -727,8 +727,8 @@ function drawNominees() {
   const page = nom.page = clamp(nom.page, 1, pages);
   const start = (page - 1) * PAGE_SIZE, shown = rows.slice(start, start + PAGE_SIZE);
   const chosen = CH_BY_TITLE.get(nom.challenge);
-  $("nom-chip").innerHTML = (nom.challenge ? `<button class="chip" type="button" data-clear="challenge" title="${L.clearChallenge}">${L.challenge}: ${esc(chosen ? mText(chosen, "title") : nom.challenge)} ✕</button>` : "")
-    + (nom.region ? `<button class="chip" type="button" data-clear="region" title="${L.clearRegion}">${L.region}: ${esc(nom.region)} ✕</button>` : "");
+  $("nom-chip").innerHTML = (nom.challenge ? `<button class="chip" type="button" data-clear="challenge" title="${L.clearChallenge}"><span class="lbl">${L.challenge}: ${esc(chosen ? mText(chosen, "title") : nom.challenge)}</span><span class="x">✕</span></button>` : "")
+    + (nom.region ? `<button class="chip" type="button" data-clear="region" title="${L.clearRegion}"><span class="lbl">${L.region}: ${esc(nom.region)}</span><span class="x">✕</span></button>` : "");
   $("nom-q").style.paddingLeft = nom.challenge || nom.region ? `${$("nom-chip").offsetWidth + 14}px` : "";
   $("nom-sub").textContent = `(${L.teamListSub(n(rows.length), PAGE_SIZE)})`;
   $("nomlist").querySelector(".pbtns").innerHTML = pages > 1 ? pagerButtons(page, pages) : "";
