@@ -167,6 +167,7 @@ const setView = (nav, title) => {
   document.querySelectorAll("nav a").forEach(a => { a.textContent = L[a.dataset.label]; });
   document.querySelectorAll("nav a").forEach(a => a.classList.toggle("active", a.dataset.nav === nav));
   $("bm-open").title = $("bm-open").ariaLabel = L.bookmark;
+  $("bm-open-label").textContent = L.bookmark;
   document.querySelectorAll("#side [data-proxy]").forEach(b => { b.firstElementChild.textContent = L[b.dataset.label]; });
   $("menu-open").ariaLabel = $("side-close").ariaLabel = L.menu;
 };
@@ -1055,7 +1056,7 @@ const SEARCH_INDEX = [
   ...REG.map(r => ({ kind: SearchKind.REGION, name: r.name, get sub() { return `${r.country} · ${L.unitTeams(n(r.submitted))}`; }, key: `${r.name} ${r.country}`.toLowerCase(), href: `/regions/${encodeURIComponent(r.slug)}` })),
   ...T.map(t => ({ kind: SearchKind.TEAM, name: t.name, sub: t.region, ctx: t.region.toLowerCase(), alias: TEAM_NAME_ALIASES[t.name] || "", key: `${t.name} ${TEAM_NAME_ALIASES[t.name] || ""}`.trim().toLowerCase(), href: teamHref(t), team: t }))
 ];
-document.body.insertAdjacentHTML("beforeend", `<div id="gs" class="gs"><div class="gs-box" role="dialog" aria-modal="true"><label class="gs-in"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gs-q" type="search" autocomplete="off" spellcheck="false"></label><ul id="gs-list" role="listbox"></ul></div></div>`);
+document.body.insertAdjacentHTML("beforeend", `<div id="gs" class="gs"><div class="gs-box" role="dialog" aria-modal="true"><label class="gs-in"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gs-q" type="search" autocomplete="off" spellcheck="false"><kbd id="gs-kbd"></kbd></label><ul id="gs-list" role="listbox"></ul></div></div>`);
 $("gs-kbd").textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
 let gsActive = 0;
 const gsItems = () => [...document.querySelectorAll("#gs-list .gs-item")];
